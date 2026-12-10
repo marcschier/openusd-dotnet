@@ -177,6 +177,19 @@ openusd_status openusd_stage_review_source_acknowledge_publication(
     });
 }
 
+openusd_status openusd_stage_review_source_export(
+    const openusd_stage* stage, openusd_edit_buffer** owner,
+    openusd_edit_buffer_view* view, openusd_error_buffer* error)
+{
+    // OUTER_ABI_GUARD
+    // ABI_OUTPUT_INITIALIZATION: BufferGuard resets owner and view before guarded work.
+    return OpenUsdReview::BufferGuard(stage, owner, view, error, [&]()
+    {
+        OpenUsdEdit::Publish(OpenUsdReview::ExportSourcePublication(stage), owner, view);
+        return OPENUSD_STATUS_OK;
+    });
+}
+
 openusd_status openusd_layer_review_capture(
     const openusd_layer* layer, const uint8_t* binding, size_t binding_size,
     const char* target_document_path, size_t target_document_path_size,

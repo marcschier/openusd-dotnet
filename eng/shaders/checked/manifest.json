@@ -383,7 +383,7 @@
     },
     {
       "path": "eng/shaders/update-checked.ps1",
-      "sha256": "eee0732c090f5bf95030e296973d714581ff1d505832a040f11f1bb380d528eb"
+      "sha256": "a61ac8c8af58d7a9c2a3ea6de2a01c42bd7ec9d96eb14a8be4c71bf9cbb2555e"
     },
     {
       "path": "eng/shaders/validate-checked-payload.ps1",
@@ -507,7 +507,7 @@
     },
     {
       "path": "src/OpenUsd.Viewer/MainWindow.axaml.cs",
-      "sha256": "3475e0b42abff7ae9d59fc91e3973269102bfe920e7ebc9af9de59c290b66290"
+      "sha256": "ee4205e9e248e2a992d1c449b07d979bb47fb70139b8df4480bacbd7c815f00f"
     },
     {
       "path": "src/OpenUsd.Viewer/ViewerCameraNavigationUi.cs",
@@ -515,7 +515,7 @@
     },
     {
       "path": "tests/OpenUsd.Package.Tests/RuntimePackageTests.cs",
-      "sha256": "bf2881a1b7e64a3a6d5dba49765a4ed20af06e29cb186f11f1f61533af261ee6"
+      "sha256": "5b8db3c53321f0b67c1427bf49bdba3e580fd13009013ea13c6e402634832b6b"
     }
   ],
   "programs": [

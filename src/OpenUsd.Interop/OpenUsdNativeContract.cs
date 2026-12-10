@@ -7,7 +7,7 @@ namespace OpenUsd.Interop;
 /// </summary>
 public static class OpenUsdNativeContract
 {
-    private const ulong CoreCapabilities = 0x1FFFFF7FFF;
+    private const ulong CoreCapabilities = 0x3FFFFF7FFF;
     private const ulong SchemaFacadeCapabilities = 1UL << 15;
 
     /// <summary>Gets the platform-neutral native import name.</summary>
@@ -33,4 +33,7 @@ public static class OpenUsdNativeContract
 
     /// <summary>Identifies guarded acknowledgement of an explicitly published review source layer.</summary>
     public const ulong ReviewSourcePublicationCapability = 1UL << 36;
+
+    /// <summary>Identifies bounded in-memory export of a verified resident review source.</summary>
+    public const ulong ReviewSourceTrustedExportCapability = 1UL << 37;
 }

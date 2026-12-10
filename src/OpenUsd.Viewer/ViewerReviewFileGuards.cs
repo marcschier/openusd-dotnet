@@ -12,7 +12,6 @@ internal sealed class ViewerReviewFileGuards : IDisposable
 {
     private const int MaximumFiles = 1024;
     private const int MaximumDirectories = 4096;
-    private const long MaximumSourceBytes = 16 * 1024 * 1024;
     private const long MaximumAggregateBytes = 64 * 1024 * 1024;
     private readonly Dictionary<string, SafeFileHandle> _directories = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ViewerFileIdentity> _sourcePaths = new(StringComparer.OrdinalIgnoreCase);
@@ -140,7 +139,7 @@ internal sealed class ViewerReviewFileGuards : IDisposable
             }
             return;
         }
-        if (_sources.Count >= MaximumFiles || expectedLength > (ulong)MaximumSourceBytes)
+        if (_sources.Count >= MaximumFiles || expectedLength > (ulong)ViewerFileIdentity.MaximumSourceFileBytes)
         {
             throw new NotSupportedException("The source/dependency files exceed the publication guard bounds.");
         }
@@ -150,7 +149,7 @@ internal sealed class ViewerReviewFileGuards : IDisposable
         FileStream stream = ViewerWindowsFiles.OpenRead(path);
         _sources.Add(stream);
         ViewerFileIdentity actual = await ReadIdentityAsync(
-            stream, path, MaximumSourceBytes, null, cancellationToken).ConfigureAwait(false);
+            stream, path, ViewerFileIdentity.MaximumSourceFileBytes, null, cancellationToken).ConfigureAwait(false);
         if (!string.Equals(actual.Sha256, expectedHash, StringComparison.OrdinalIgnoreCase) ||
             (expectedLength.HasValue && expectedLength.Value != (ulong)actual.Length))
         {

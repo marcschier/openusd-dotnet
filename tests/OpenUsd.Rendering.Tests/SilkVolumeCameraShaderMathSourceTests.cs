@@ -48,6 +48,54 @@ public sealed class SilkVolumeCameraShaderMathSourceTests
     }
 
     [Test]
+    public async Task CoincidentMaximumTintsAvoidFloatOverflowBeforeNormalization()
+    {
+        string source = await ReadShaderAsync();
+        string tintedDepth = FunctionBody(source, "AddTintedVolumeDepth");
+        string accumulation = FunctionBody(source, "AddVolumeLog");
+        string weightedSource = FunctionBody(source, "AddVolumeSource");
+        string color = FunctionBody(source, "VolumeColorFromLog");
+
+        await Assert.That(tintedDepth)
+            .Contains("AddVolumeLog(red, logTint.x + logDepth);");
+        await Assert.That(accumulation)
+            .Contains("float scale = exp(total.maximum - logarithm);");
+        await Assert.That(accumulation)
+            .Contains("contribution = exp(logarithm - total.maximum);");
+        await Assert.That(weightedSource)
+            .Contains("sourceValue - logDepth + logAlpha - accumulatedOpticalDepth");
+        await Assert.That(color)
+            .Contains("if (logarithm >= LogMaximumFloat)");
+
+        const float firstDensity = 0.13731244206428528f;
+        const float secondDensity = 3.7750132083892822f;
+        float linearAccumulation =
+            (float.MaxValue * firstDensity) + (float.MaxValue * secondDensity);
+        await Assert.That(float.IsFinite(linearAccumulation)).IsFalse();
+
+        static double logAdd(double left, double right)
+        {
+            double maximum = Math.Max(left, right);
+            return maximum + Math.Log(Math.Exp(left - maximum) + Math.Exp(right - maximum));
+        }
+
+        double logTint = Math.Log(float.MaxValue);
+        double logFirstDensity = Math.Log(firstDensity);
+        double logSecondDensity = Math.Log(secondDensity);
+        double logSource = logAdd(
+            logTint + logFirstDensity,
+            logTint + logSecondDensity);
+        double logDepth = logAdd(logFirstDensity, logSecondDensity);
+        double normalized = Math.Min(
+            Math.Exp(logSource - logDepth),
+            float.MaxValue);
+
+        await Assert.That(double.IsFinite(normalized)).IsTrue();
+        await Assert.That(Math.Abs((normalized / float.MaxValue) - 1)).IsLessThan(1e-12);
+        await Assert.That(float.IsFinite((float)normalized)).IsTrue();
+    }
+
+    [Test]
     public async Task FullOpacityHighDensityFieldsRetainTheirOpticalDepthRatio()
     {
         string source = await ReadShaderAsync();

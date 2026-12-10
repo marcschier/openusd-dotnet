@@ -139,7 +139,7 @@ public sealed partial class RuntimePackageTests
                             new XElement("clear"),
                             new XElement("add", new XAttribute("key", "candidate"), new XAttribute("value", feed)),
                             new XElement("add", new XAttribute("key", "nuget.org"),
-                                new XAttribute("value", "https://api.nuget.org/v3/index.json"))),
+                                new XAttribute("value", DependencyPackageSource()))),
                         new XElement("packageSourceMapping",
                             new XElement("packageSource", new XAttribute("key", "candidate"),
                                 new XElement("package", new XAttribute("pattern", "OpenUsd*"))),

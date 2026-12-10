@@ -10,6 +10,75 @@ namespace OpenUsd.Tests;
 public sealed class UsdReviewDocumentNativeTests
 {
     [Test]
+    [Arguments("root", "apply")]
+    [Arguments("root", "restore")]
+    [Arguments("sublayer", "apply")]
+    [Arguments("sublayer", "restore")]
+    [Arguments("session", "apply")]
+    [Arguments("session", "restore")]
+    [NotInParallel]
+    public async Task VerifiedNonReviewLayersRemainCaptureOnly(string target, string operation)
+    {
+        using ReviewFiles files = await ReviewFiles.CreateAsync();
+        using UsdStage stage = UsdStage.OpenForReview(files.SourcePath);
+        using UsdLayer layer = target switch
+        {
+            "root" => stage.GetRootLayer(),
+            "sublayer" => stage.GetLocalLayer(stage.GetLayerStackIdentifiers().Single(
+                static identifier => Path.GetFileName(identifier) == "sublayer.usda")),
+            "session" => stage.GetSessionLayer(),
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+        UsdLayerRole expectedRole = target switch
+        {
+            "root" => UsdLayerRole.Root,
+            "sublayer" => UsdLayerRole.Local,
+            "session" => UsdLayerRole.SessionContainer,
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+        string path = target switch
+        {
+            "root" => "/World.weight",
+            "sublayer" => "/FromSublayer.denied",
+            "session" => "/World.denied",
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+        var address = new UsdLayerEditAddress(path, UsdLayerEditField.Default);
+        UsdLayerEditingState state = layer.GetEditingState();
+        UsdLayerAuthoredSnapshot before = layer.CaptureAuthored([address]);
+        UsdReviewSourceBinding binding = stage.CaptureReviewSourceBinding();
+        ulong serial = stage.ChangeSerial;
+        string editTarget = stage.EditTargetLayerIdentifier;
+
+        await Assert.That(state.Role).IsEqualTo(expectedRole);
+        await Assert.That(state.CurrentlyLocal).IsTrue();
+        await Assert.That(state.PermissionToEdit).IsTrue();
+        await Assert.That(state.CanAttemptAuthoredEdits).IsFalse();
+        await Assert.That(state.EditingRestriction).Contains("capture-only");
+        UsdLayerEditResult result = operation switch
+        {
+            "apply" => layer.CompareAndApply(before,
+                [UsdLayerEdit.Set(address, UsdLayerEditValue.FromDouble(12d), "double")]),
+            "restore" => layer.CompareAndRestore(before, before),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+        await Assert.That(result.Outcome).IsEqualTo(UsdLayerEditOutcome.NotEditable);
+        await Assert.That(result.AfterSnapshot).IsNull();
+
+        UsdLayerEditingState after = layer.GetEditingState();
+        await Assert.That(layer.CaptureAuthored([address]).CopyBytes().SequenceEqual(before.CopyBytes())).IsTrue();
+        await Assert.That(after.Identity).IsEqualTo(state.Identity);
+        await Assert.That(after.Revision).IsEqualTo(state.Revision);
+        await Assert.That(after.IsDirty).IsEqualTo(state.IsDirty);
+        await Assert.That(after.NativeIsDirty).IsEqualTo(state.NativeIsDirty);
+        await Assert.That(stage.ChangeSerial).IsEqualTo(serial);
+        await Assert.That(stage.EditTargetLayerIdentifier).IsEqualTo(editTarget);
+        await Assert.That(binding.HasSamePayload(stage.CaptureReviewSourceBinding())).IsTrue();
+        await Assert.That(stage.GetPrim("/World").GetDouble("weight")).IsEqualTo(7d);
+        await files.AssertOriginalsUnchangedAsync();
+    }
+
+    [Test]
     public async Task InspectionDiscoversSourceWithoutFilesThenUsesExplicitReadAndImport()
     {
         using ReviewFiles files = await ReviewFiles.CreateAsync();

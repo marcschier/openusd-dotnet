@@ -20,13 +20,13 @@ paths.
 > physics IDs were introduced in `0.12.0-alpha`.
 > Package identities and public APIs may still change before 1.0.
 
-The source targets `0.17.1-alpha` and retains the published `0.17.0-alpha` history.
-The commands below require `0.17.1-alpha` packages. Until that version is published, build
-matching packages and configure a local feed using [Pack](docs/packaging.md#pack).
+The commands below install the published `0.17.0-alpha` packages. To use source changes that are
+not in the release, build matching packages and configure a local feed using
+[Pack](docs/packaging.md#pack).
 
 ```shell
-dotnet add package OpenUsd --version 0.17.1-alpha
-dotnet add package OpenUsd.Runtime.Core --version 0.17.1-alpha
+dotnet add package OpenUsd --version 0.17.0-alpha
+dotnet add package OpenUsd.Runtime.Core --version 0.17.0-alpha
 ```
 
 `OpenUsd.Runtime.Core` is the RID-agnostic metapackage for `win-x64`, `linux-x64`, and
@@ -142,7 +142,7 @@ All 32 package IDs below ship together in the published `0.17.0-alpha` baseline.
 `OpenUsd.LiveAuthoring`, the two optional Omniverse bridge IDs, and
 `OpenUsd.Viewer.Bridge.Grpc`. The five Cesium IDs became public after being withheld at
 `0.5.0-alpha`; the `OpenUsd.Mcp.Tool` .NET tool and four physics IDs were introduced in
-`0.12.0-alpha`.
+`0.12.0-alpha`. `OpenUsd.Rendering.Physics` joined the published set in `0.17.0-alpha`.
 
 | Package | TFM | Purpose |
 | --- | --- | --- |
@@ -437,7 +437,7 @@ tests and documentation. See [Contributing](CONTRIBUTING.md).
 
 ## Status
 
-OpenUsd has a public `0.16.6-alpha` baseline with 31 packages published to NuGet.org,
+OpenUsd has a public `0.17.0-alpha` baseline with 32 packages published to NuGet.org,
 but it is not a stable release. Data, rendering, Viewer, package, NativeAOT, shader, parity, and
 performance gates exist, and this README states what they do and do not prove. Public API and package
 identities may change before 1.0. Workflow badges above are the authoritative status for the default branch.
@@ -448,10 +448,12 @@ Delivery work also includes signing/notarization credentials, durable Viewer dow
 GPU-equipped runners for the two Vulkan composition gates.
 
 `eng/publish-viewer-bundle.ps1` currently stops archive creation if the layout contains a
-SPIRV-Cross binary; source reproduction and an independent redistribution review remain open. It
-also stops if the layout contains DXC binaries, which are supplied externally. `-NoArchive`
-produces a local layout without approving it for distribution. Release and NuGet promotion check
-each package and symbol archive for the same binaries before publishing to either feed.
+SPIRV-Cross binary. Source reproduction matched the pinned `win-x64`, `linux-x64`, and `osx-arm64`
+assets in [release checkpoint 42229891652](https://github.com/marcschier/openusd-dotnet/actions/runs/42229891652),
+but an independent redistribution review remains open. The script also stops if the layout contains
+DXC binaries, which are supplied externally. `-NoArchive` produces a local layout without approving
+it for distribution. Release and NuGet promotion check each package and symbol archive for the same
+binaries before publishing to either feed.
 
 The `0.14.0-alpha` [release run 33931868184](https://github.com/marcschier/openusd-dotnet/actions/runs/33931868184)
 at `f33ba56`, attempt 1, passed the installed Viewer bundle smokes on `win-x64`, `linux-x64`, and
@@ -473,4 +475,4 @@ every Metal feature, and offscreen Vulkan does not prove external-image composit
 [license]: LICENSE
 [license-badge]: https://img.shields.io/badge/license-MIT-blue.svg
 [status]: #status
-[status-badge]: https://img.shields.io/badge/status-0.9.0--alpha%20%7C%20public-orange
+[status-badge]: https://img.shields.io/badge/status-0.17.0--alpha%20%7C%20public-orange

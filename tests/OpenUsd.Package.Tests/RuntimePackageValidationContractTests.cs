@@ -83,6 +83,27 @@ public sealed class RuntimePackageValidationContractTests
                 "only assembly-less runtime packaging projects may opt out");
     }
 
+    [Test]
+    public async Task RuntimePackagePowerShellHostIsExplicitAndOverridable()
+    {
+        XDocument targets = XDocument.Load(Path.Combine(
+            FindRepositoryRoot(), "src", "OpenUsd.Runtime.Packaging", "OpenUsd.Runtime.Packaging.targets"));
+        XElement host = targets.Descendants("OpenUsdPowerShellHost").Single();
+        await Assert.That(host.Value).IsEqualTo("pwsh");
+        await Assert.That(host.Attribute("Condition")?.Value ?? "").Contains("== ''");
+
+        string[] commands = targets.Descendants("Exec")
+            .Select(element => element.Attribute("Command")?.Value ?? "")
+            .Where(command => command.Contains("-NoProfile -File", StringComparison.Ordinal))
+            .ToArray();
+        await Assert.That(commands).IsNotEmpty();
+        foreach (string command in commands)
+        {
+            await Assert.That(command)
+                .StartsWith("\"$(OpenUsdPowerShellHost)\"", StringComparison.Ordinal);
+        }
+    }
+
     private static ProjectContract LoadProjectContract(string path)
     {
         XDocument project = XDocument.Load(path);

@@ -116,7 +116,7 @@ Typical messages name the managed and native ABI values or report missing requir
 
 The current contracts are:
 
-- data ABI 26 with required capabilities `0x1FFFFFFFFF`;
+- data ABI 26 with required capabilities `0x3FFFFFFFFF`;
 - direct Storm ABI 9;
 - Storm child ABI 9;
 - hdSilk session ABI 7;

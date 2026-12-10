@@ -9,10 +9,17 @@
 #include <filesystem>
 #include <fstream>
 
+namespace OpenUsdLayerSave
+{
+void AcknowledgePublishedSource(const SdfLayerHandle& layer);
+void RestoreDirtyState(const SdfLayerHandle& layer);
+}
+
 namespace OpenUsdReview
 {
 #if defined(OPENUSD_DOTNET_ENABLE_TEST_HOOKS)
 thread_local bool mutatePublishedSource = false;
+thread_local bool mutateAcknowledgedSource = false;
 #endif
 namespace
 {
@@ -149,6 +156,7 @@ public:
         if (expectedSpec == expected.Inventory().end()
             || input.GetSpecType(path) != expected.GetSpecType(path))
         {
+            mismatch = "missing or mismatched spec " + path.GetString();
             matches = false;
             return false;
         }
@@ -159,6 +167,7 @@ public:
         std::sort(actualFields.begin(), actualFields.end());
         if (actualFields != expectedFields)
         {
+            mismatch = "field set differs at " + path.GetString();
             matches = false;
             return false;
         }
@@ -169,6 +178,7 @@ public:
             if (!input.Has(path, field, &actual) || !expected.Has(path, field, &admitted)
                 || !ValuesMatch(field, actual, admitted))
             {
+                mismatch = "field value differs at " + path.GetString() + ":" + field.GetString();
                 matches = false;
                 return false;
             }
@@ -178,6 +188,7 @@ public:
     }
     void Done(const SdfAbstractData&) override {}
     bool Matches() const { return matches && specCount == expected.Inventory().size(); }
+    const std::string& Mismatch() const { return mismatch; }
 private:
     static bool ValuesMatch(const TfToken& field, const VtValue& actual, const VtValue& expected)
     {
@@ -196,10 +207,12 @@ private:
     const CountedData& expected;
     size_t specCount = 0;
     bool matches = true;
+    std::string mismatch;
 };
 
 bool ResidentMatches(
-    const SdfLayerHandle& layer, const TfRefPtr<CountedData>& expected, bool allowCountedData = false)
+    const SdfLayerHandle& layer, const TfRefPtr<CountedData>& expected,
+    bool allowCountedData = false, std::string* diagnostic = nullptr)
 {
     const auto resident = OpenUsdEdit::DataAccess::Get(*layer);
     const auto& type = OpenUsdEdit::DataAccess::ConcreteType(resident);
@@ -209,7 +222,16 @@ bool ResidentMatches(
     }
     ResidentMatchVisitor visitor(*expected);
     resident->VisitSpecs(&visitor);
-    return visitor.Matches();
+    const bool matches = visitor.Matches();
+    if (!matches && diagnostic)
+    {
+        *diagnostic = visitor.Mismatch();
+        if (diagnostic->empty())
+        {
+            *diagnostic = "spec count differs";
+        }
+    }
+    return matches;
 }
 
 void CheckLayerExtension(const std::string& path)
@@ -712,6 +734,42 @@ void VerifySource(const openusd_stage* stage)
     VerifyFiles(state.source.files);
 }
 
+Bytes ExportSourcePublication(const openusd_stage* stage)
+{
+    DefaultResolver();
+    FileReadScope files;
+    const auto& context = EditContext(stage);
+    Check(context.review != nullptr,
+        "Source export requires a verified review stage.");
+    const auto& state = *context.review;
+    const auto root = stage->value->GetRootLayer();
+    Check(root && root->GetIdentifier() == state.source.root && root->IsDirty(),
+        "Only the dirty root layer can be exported for verified source publication.");
+    Check(stage->value->GetSessionLayer() == state.session
+        && stage->value->GetPathResolverContext() == state.resolver,
+        "The verified session or resolver context was replaced; reconcile before source export.");
+    Check(stage->value->GetMutedLayers().empty()
+        && stage->value->GetLoadRules() == UsdStageLoadRules::LoadAll()
+        && stage->value->GetPopulationMask() == UsdStagePopulationMask::All(),
+        "The verified composition was muted, unloaded or masked; reconcile before source export.");
+    for (const auto& origin : state.origins)
+    {
+        if (origin->layer && origin->layer->GetIdentifier() != state.source.root)
+        {
+            origin->Verify();
+        }
+    }
+    VerifyFiles(state.source.files);
+
+    std::string text;
+    TfErrorMark mark;
+    Check(root->ExportToString(&text) && mark.IsClean(),
+        "OpenUSD could not serialize the verified resident root layer.");
+    Check(!text.empty() && text.size() <= OPENUSD_REVIEW_MAX_SOURCE_FILE_BYTES,
+        "The serialized source exceeds the 16 MiB source-file bound.");
+    return Bytes(text.begin(), text.end());
+}
+
 void AcknowledgeSourcePublication(openusd_stage* stage)
 {
     DefaultResolver();
@@ -720,8 +778,8 @@ void AcknowledgeSourcePublication(openusd_stage* stage)
     Check(context.review != nullptr, "Source publication requires a verified review stage.");
     auto& state = *context.review;
     const auto root = stage->value->GetRootLayer();
-    Check(root && root->GetIdentifier() == state.source.root && !root->IsDirty(),
-        "Published source must be the clean root layer owned by this review stage.");
+    Check(root && root->GetIdentifier() == state.source.root,
+        "Published source must be the root layer owned by this review stage.");
     Check(stage->value->GetSessionLayer() == state.session
         && stage->value->GetPathResolverContext() == state.resolver,
         "The verified session or resolver context was replaced; reconcile before source publication.");
@@ -730,7 +788,53 @@ void AcknowledgeSourcePublication(openusd_stage* stage)
         && stage->value->GetPopulationMask() == UsdStagePopulationMask::All(),
         "The verified composition was muted, unloaded or masked; reconcile before source publication.");
 
+    const auto residentBeforePublication =
+        OpenUsdEdit::DataAccess::Get(*root);
+    const auto* countedResident = dynamic_cast<const CountedData*>(
+        get_pointer(residentBeforePublication));
+    const uint64_t residentVersion =
+        countedResident ? countedResident->Version() : 0;
+    size_t publishedTotal = 0;
+    const auto publishedBytes = ReadFile(state.source.root, publishedTotal);
+    const auto publishedData = ParseText(publishedBytes);
+    std::string residentMismatch;
+    const bool residentMatches = ResidentMatches(root, publishedData, true, &residentMismatch);
+    const std::string residentMismatchMessage =
+        "Published source bytes do not match the resident root layer (" + residentMismatch +
+        "); reopen the document.";
+    Check(residentMatches, residentMismatchMessage.c_str());
+
     std::lock_guard<std::recursive_mutex> lock(originMutex);
+    OpenUsdLayerSave::AcknowledgePublishedSource(root);
+#if defined(OPENUSD_DOTNET_ENABLE_TEST_HOOKS)
+    if (mutateAcknowledgedSource)
+    {
+        mutateAcknowledgedSource = false;
+        root->SetField(
+            SdfPath("/World.weight"), SdfFieldKeys->Default, VtValue(99.0));
+    }
+#endif
+    std::string changedAfterPublication;
+    const auto residentAfterPublication =
+        OpenUsdEdit::DataAccess::Get(*root);
+    const auto* countedAfterPublication = dynamic_cast<const CountedData*>(
+        get_pointer(residentAfterPublication));
+    const bool residentIdentityUnchanged =
+        residentAfterPublication == residentBeforePublication
+        && (!countedResident
+            || (countedAfterPublication && countedAfterPublication->Version() == residentVersion));
+    if (!residentIdentityUnchanged
+        || !ResidentMatches(root, publishedData, true, &changedAfterPublication))
+    {
+        OpenUsdLayerSave::RestoreDirtyState(root);
+        if (!residentIdentityUnchanged && changedAfterPublication.empty())
+        {
+            changedAfterPublication = "resident identity or version changed";
+        }
+        throw Conflict(
+            "The resident source changed while publication was acknowledged; reopen and reconcile " +
+            changedAfterPublication + ".");
+    }
     const auto previous = origins.find(state.source.root);
     if (previous != origins.end() && previous->second->layer == root)
     {
@@ -752,6 +856,10 @@ void AcknowledgeSourcePublication(openusd_stage* stage)
 extern "C" OPENUSD_DOTNET_API void openusd_review_test_mutate_published_source()
 {
     mutatePublishedSource = true;
+}
+extern "C" OPENUSD_DOTNET_API void openusd_review_test_mutate_acknowledged_source()
+{
+    mutateAcknowledgedSource = true;
 }
 #endif
 
@@ -784,7 +892,7 @@ void UserLayerAttached(const openusd_stage* stage)
 TfRefPtr<CountedData> ReviewData(const openusd_layer* layer)
 {
     auto& record = OpenUsdEdit::Record(layer);
-    Check(record.local && record.role == 2 && record.layer == EditContext(layer->stage).user,
+    Check(OpenUsdEdit::IsCurrentReviewLayer(layer->stage, record),
         "Portable persistence requires the current owned local review layer, never source or physics.");
     const auto data = OpenUsdEdit::Resident(record.layer);
     Check(OpenUsdEdit::DataAccess::ConcreteType(data) == typeid(CountedData),

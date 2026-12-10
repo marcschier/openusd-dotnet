@@ -168,6 +168,7 @@ public sealed class McpToolPackageTests
                     "--configuration", "Release",
                     "--output", packageRoot,
                     "-p:PublicRelease=true",
+                    "-m:1",
                 ]);
             await Assert.That(pack.ExitCode).IsEqualTo(0).Because(pack.Output);
 

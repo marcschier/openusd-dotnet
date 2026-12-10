@@ -115,6 +115,12 @@ public sealed class VolumeCameraJointPassConformanceTests
 
     [Test]
     [MethodDataSource(nameof(AvailableBackends))]
+    public Task CoincidentMaximumTintReproductionStaysFinite(SilkGraphicsBackend backend) =>
+        AssertCoincidentHighTintFields(
+            backend, [0.13731244206428528f, 3.7750132083892822f]);
+
+    [Test]
+    [MethodDataSource(nameof(AvailableBackends))]
     public Task SingleHighTintFieldProducesFinitePixels(SilkGraphicsBackend backend) =>
         AssertCoincidentHighTintFields(backend, [0.3663415014743805f]);
 

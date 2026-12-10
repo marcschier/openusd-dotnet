@@ -90,7 +90,7 @@ constants, package validation, and tests must be updated together.
 
 | Boundary | Current contract | Runtime check |
 | --- | ---: | --- |
-| Data shim `openusd_dotnet` | ABI 26, required capabilities `0x1FFFFFFFFF` | Managed runtime validates both. |
+| Data shim `openusd_dotnet` | ABI 26, required capabilities `0x3FFFFFFFFF` | Managed runtime validates both. |
 | Direct Storm `openusd_hydra` | ABI 9 | Managed Storm runtime requires an exact version. |
 | Viewer Storm child | ABI 9 | Managed child runtime requires the exact locked version. |
 | hdSilk session API | ABI 7 | Session/page exports are required and checked before creation. |
@@ -445,7 +445,7 @@ When diagnosing or reviewing a deployment, verify:
 2. the publish RID is one of the current runtime RIDs;
 3. all managed and runtime OpenUsd packages use the same version;
 4. Imaging's exact Core dependency resolved without override;
-5. data ABI 26 and required capabilities `0x1FFFFFFFFF` are reported;
+5. data ABI 26 and required capabilities `0x3FFFFFFFFF` are reported;
 6. any selected rendering path has its matching ABI and plugin assets;
 7. `usd/**` and `plugin/usd/**` retain their directory structure, and any third-party resolver tree
    keeps its own directory and `plugInfo.json` beside them;

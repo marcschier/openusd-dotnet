@@ -11,6 +11,8 @@ internal sealed record ViewerFileIdentity(
     string FullPath, bool Exists, long Length, string Sha256,
     ViewerPhysicalFileIdentity? PhysicalIdentity = null, ViewerPhysicalFileIdentity? ParentIdentity = null)
 {
+    internal const long MaximumSourceFileBytes = 16 * 1024 * 1024;
+
     internal static async Task<ViewerFileIdentity> CaptureAsync(
         string path, long maximumBytes, CancellationToken cancellationToken)
     {

@@ -29,7 +29,7 @@ Success synchronizes both the native cursor and `FileStream.Position` to EOF.
 ## Exact contract
 
 * Introduced in Data ABI **24**, required capability **`OPENUSD_CAPABILITY_IMAGE_EXR_OUTPUT`**,
-  bit **32**. The current source uses Data ABI **26** with full required mask **`0x1FFFFFFFFF`**.
+  bit **32**. The current source uses Data ABI **26** with full required mask **`0x3FFFFFFFFF`**.
 * The capability describes a **guarded API**, not support for arbitrary handles or descriptors.
   Old ABI23, a missing capability, and a missing export must be rejected. It is not
   valid to advertise this required export under ABI23.

@@ -22,7 +22,9 @@ public sealed partial class MainWindow
                 throw new InvalidOperationException("Open a stage before adopting session opinions.");
             if (!editor.CanAdoptReview)
             {
-                throw new InvalidOperationException("This document is already bound to a verified review source.");
+                throw new InvalidOperationException(editor.RequiresSourceReconciliation
+                    ? "Reopen the document before adopting review opinions."
+                    : "This document is already bound to a verified review source.");
             }
 
             ViewerDocumentObservation current = await editor.ReadDocumentAsync(_viewerLifetime.Token);
@@ -330,6 +332,8 @@ public sealed partial class MainWindow
         _reviewRecoveryDocument = null;
         _reviewRecoveryRevision = ulong.MaxValue;
         _reviewRecoveryWrittenRevision = ulong.MaxValue;
+        _reviewRecoverySourceFingerprint = null;
+        _reviewRecoveryWrittenSourceFingerprint = null;
         _documentObservation = await editor.ReadDocumentAsync(cancellationToken);
         StageStatus.Text = Path.GetFileName(result.Destination.FullPath);
         ViewerStatus.Text = result.Message;

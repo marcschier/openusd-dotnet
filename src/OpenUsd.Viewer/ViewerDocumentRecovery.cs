@@ -42,7 +42,7 @@ internal sealed class ViewerDocumentRecovery
                 "A recovery checkpoint must contain an explicit native layer payload.", nameof(payload));
         }
         Version = version;
-        _binding = binding with { SourceFingerprint = binding.SourceFingerprint.ToUpperInvariant() };
+        _binding = binding with { SourceFingerprint = binding.SourceFingerprint.ToLowerInvariant() };
         _payloadFormat = payloadFormat;
         _payload = payload.ToArray();
     }

@@ -210,6 +210,7 @@ std::vector<Address> Addresses(const Snapshot& snapshot);
 Identity GetIdentity(const openusd_stage* stage, const LayerRecord& record);
 LayerRecord& Record(const openusd_layer* layer);
 bool Matches(const Identity& identity, const openusd_stage* stage, const LayerRecord& record);
+bool IsCurrentReviewLayer(const openusd_stage* stage, const LayerRecord& record);
 void RegisterOverlay(const openusd_stage* stage, const SdfLayerRefPtr& physics,
     const SdfLayerRefPtr& user);
 void InitializeReviewData(const SdfLayerRefPtr& newlyCreatedLayer);

@@ -1,5 +1,6 @@
 // Copyright (c) marcschier. Licensed under the MIT License.
 
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 
 namespace OpenUsd.Viewer;
@@ -19,9 +20,11 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
     private ViewerPhysicalFileIdentity _stagingPhysicalIdentity;
     private FileStream? _staging;
     private ViewerFileIdentity? _stagingIdentity;
+    private FileStream? _publishedGuard;
+    private FileStream? _publishedBackupGuard;
+    private bool _trustedStaging;
     private bool _published;
     private bool _stagingNoLongerNamed;
-    private bool _backupNoLongerNamed;
     private bool _rollbackFailed;
     private bool _disposed;
 
@@ -52,11 +55,16 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
 
     internal string StagingPath => _stagingPath;
     internal string BackupPath => _backupPath;
+    internal bool RequiresReconciliation => _rollbackFailed;
+    internal ViewerPhysicalFileIdentity TrustedStagingIdentity =>
+        _stagingIdentity?.PhysicalIdentity ??
+        throw new InvalidOperationException("A trusted source export is not retained.");
 
     internal static async Task<ViewerSourceLayerPublication> BeginAsync(
         string sourcePath,
         string expectedSourceFingerprint,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<string>? afterBackupOpened = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -81,7 +89,9 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         FileStream? backup = null;
         string? backupPath = null;
         bool backupCreated = false;
+        ViewerPhysicalFileIdentity backupPhysicalIdentity = default;
         string? stagingPath = null;
+        ViewerPhysicalFileIdentity? stagingPhysicalIdentity = null;
         try
         {
             ViewerPhysicalFileIdentity parentIdentity = ViewerWindowsFiles.GetIdentity(parent);
@@ -96,9 +106,12 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
 
             string backupName = $".openusd-source-backup-{Guid.NewGuid():N}.tmp";
             backupPath = Path.Combine(directory, backupName);
+            backupPhysicalIdentity = sourceIdentity.PhysicalIdentity ??
+                throw new InvalidDataException("The source layer has no physical identity.");
             ViewerWindowsFiles.CreateHardLink(backupPath, destination);
             backupCreated = true;
             backup = ViewerWindowsFiles.OpenReadForReplacement(backupPath, backupPath);
+            afterBackupOpened?.Invoke(backupPath);
             ViewerFileIdentity backupIdentity = await ReadIdentityAsync(
                 backup, backupPath, parentIdentity, cancellationToken).ConfigureAwait(false);
             if (backupIdentity.PhysicalIdentity != sourceIdentity.PhysicalIdentity ||
@@ -110,30 +123,61 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
 
             string exportExtension = SelectExportExtension(destination, source);
             string stagingName = $".openusd-source-{Guid.NewGuid():N}{exportExtension}";
-            ViewerPhysicalFileIdentity stagingPhysicalIdentity;
+            ViewerPhysicalFileIdentity createdStagingIdentity;
             using (FileStream staging = ViewerWindowsFiles.CreateStaging(directory, stagingName))
             {
-                stagingPhysicalIdentity = ViewerWindowsFiles.GetIdentity(staging.SafeFileHandle);
+                createdStagingIdentity = ViewerWindowsFiles.GetIdentity(staging.SafeFileHandle);
             }
             stagingPath = Path.Combine(directory, stagingName);
+            stagingPhysicalIdentity = createdStagingIdentity;
             return new ViewerSourceLayerPublication(
                 destination, stagingPath, parent, parentIdentity, source, sourceIdentity,
-                backupPath, backup, backupIdentity, stagingPhysicalIdentity);
+                backupPath, backup, backupIdentity, createdStagingIdentity);
         }
-        catch
+        catch (Exception failure)
         {
-            backup?.Dispose();
-            source?.Dispose();
-            parent.Dispose();
-            if (backupCreated && backupPath is not null && File.Exists(backupPath))
+            var cleanupFailures = new List<Exception>();
+            try
             {
-                File.Delete(backupPath);
+                if (backupCreated && backupPath is not null)
+                {
+                    CleanupFailedCaptureFile(backupPath, backupPhysicalIdentity, cleanupFailures);
+                }
+                if (stagingPath is not null && stagingPhysicalIdentity is { } stagingIdentity)
+                {
+                    CleanupFailedCaptureFile(stagingPath, stagingIdentity, cleanupFailures);
+                }
             }
-            if (stagingPath is not null && File.Exists(stagingPath))
+            finally
             {
-                File.Delete(stagingPath);
+                backup?.Dispose();
+                source?.Dispose();
+                parent.Dispose();
+            }
+            if (cleanupFailures.Count != 0)
+            {
+                cleanupFailures.Insert(0, failure);
+                throw new IOException(
+                    "The source-layer capture failed and its temporary files could not be safely cleaned. " +
+                    "The reported paths were left untouched.",
+                    new AggregateException(cleanupFailures));
             }
             throw;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void CleanupFailedCaptureFile(
+        string path, ViewerPhysicalFileIdentity identity, List<Exception> failures)
+    {
+        try
+        {
+            ViewerWindowsFiles.DeleteOwnedPublicationFile(path, path, identity);
+        }
+        catch (Exception failure) when (
+            failure is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            failures.Add(new IOException($"The temporary path '{path}' could not be safely removed.", failure));
         }
     }
 
@@ -144,7 +188,7 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
             throw new PlatformNotSupportedException("Guarded source-layer publication currently requires Windows.");
         }
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_staging is not null)
+        if (_stagingIdentity is not null)
         {
             throw new InvalidOperationException("The source layer was already staged.");
         }
@@ -154,13 +198,14 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         {
             ViewerFileIdentity identity = await ReadIdentityAsync(
                 staging, _stagingPath, _parentIdentity, cancellationToken).ConfigureAwait(false);
-            _stagingPhysicalIdentity = identity.PhysicalIdentity ??
+            ViewerPhysicalFileIdentity physicalIdentity = identity.PhysicalIdentity ??
                 throw new InvalidDataException("The staged source layer has no physical identity.");
             if (identity.Length <= 0 ||
-                identity.PhysicalIdentity == _sourceIdentity.PhysicalIdentity)
+                physicalIdentity == _sourceIdentity.PhysicalIdentity)
             {
                 throw new InvalidDataException("The staged source layer is empty or aliases its destination.");
             }
+            _stagingPhysicalIdentity = physicalIdentity;
             _staging = staging;
             _stagingIdentity = identity;
         }
@@ -171,38 +216,208 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         }
     }
 
-    internal ViewerFileIdentity Publish()
+    internal async Task WriteStagingAsync(
+        ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
         {
             throw new PlatformNotSupportedException("Guarded source-layer publication currently requires Windows.");
         }
         ObjectDisposedException.ThrowIf(_disposed, this);
-        FileStream staging = _staging ??
-            throw new InvalidOperationException("The exported source layer has not been validated.");
-        ViewerFileIdentity expected = _stagingIdentity ??
-            throw new InvalidOperationException("The staged source layer has no observed identity.");
+        if (_stagingIdentity is not null)
+        {
+            throw new InvalidOperationException("The source layer was already staged.");
+        }
+        if (bytes.Length <= 0 || bytes.Length > ViewerFileIdentity.MaximumSourceFileBytes)
+        {
+            throw new InvalidDataException("The serialized source layer is outside the 16 MiB identity bound.");
+        }
+        if (!Path.GetExtension(_stagingPath).Equals(".usda", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new NotSupportedException(
+                "Trusted source publication currently supports USDA text output only.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        FileStream staging = ViewerWindowsFiles.OpenOwnedStagingForWrite(
+            _stagingPath, _stagingPhysicalIdentity);
+        try
+        {
+            staging.SetLength(0);
+            await staging.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+            staging.Flush(flushToDisk: true);
+            ViewerFileIdentity identity = await ReadIdentityAsync(
+                staging, _stagingPath, _parentIdentity, cancellationToken).ConfigureAwait(false);
+            ViewerPhysicalFileIdentity physicalIdentity = identity.PhysicalIdentity ??
+                throw new InvalidDataException("The staged source layer has no physical identity.");
+            if (physicalIdentity != _stagingPhysicalIdentity ||
+                identity.Length != bytes.Length)
+            {
+                throw new IOException("The owned staging file changed while source bytes were written.");
+            }
+            _staging = staging;
+            _stagingIdentity = identity;
+            _trustedStaging = true;
+        }
+        catch
+        {
+            staging.Dispose();
+            throw;
+        }
+    }
 
-        ViewerFileIdentity heldSource = ReadIdentity(_source, _destination, _parentIdentity);
-        ViewerFileIdentity currentSource = Observe(_destination, _parentIdentity);
-        ViewerFileIdentity heldBackup = ReadIdentity(_backup, _backupPath, _parentIdentity);
-        if (!_sourceIdentity.Matches(heldSource) || !_sourceIdentity.Matches(currentSource) ||
-            heldBackup.PhysicalIdentity != _backupIdentity.PhysicalIdentity ||
-            heldBackup.Length != _backupIdentity.Length ||
-            !string.Equals(heldBackup.Sha256, _backupIdentity.Sha256, StringComparison.Ordinal))
+    internal async Task VerifyStagingAsync(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException("Guarded source-layer publication currently requires Windows.");
+        }
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ViewerFileIdentity expected = _stagingIdentity ??
+            throw new InvalidOperationException("The exported source layer has not been validated.");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_trustedStaging)
+        {
+            FileStream trusted = _staging ??
+                throw new InvalidOperationException("The trusted source export has no retained file handle.");
+            ViewerFileIdentity actual = await ReadIdentityAsync(
+                trusted, _stagingPath, _parentIdentity, cancellationToken).ConfigureAwait(false);
+            if (!expected.Matches(actual))
+            {
+                throw new IOException("The trusted source export changed before publication.");
+            }
+            return;
+        }
+        FileStream staging = ViewerWindowsFiles.OpenReadForReplacement(_stagingPath, _stagingPath);
+        try
+        {
+            ViewerFileIdentity actual = await ReadIdentityAsync(
+                staging, _stagingPath, _parentIdentity, cancellationToken).ConfigureAwait(false);
+            if (!expected.Matches(actual))
+            {
+                throw new IOException("The source export was replaced after capture. No source bytes were published.");
+            }
+        }
+        finally
+        {
+            staging.Dispose();
+        }
+    }
+
+    internal async Task<byte[]> ReadTrustedStagingAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_trustedStaging || _staging is not { } trusted)
+        {
+            throw new InvalidOperationException("A trusted resident source export is not retained.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        trusted.Position = 0;
+        if (trusted.Length is <= 0 or > ViewerFileIdentity.MaximumSourceFileBytes)
+        {
+            throw new InvalidDataException("The trusted staged source is outside the 16 MiB identity bound.");
+        }
+        byte[] bytes = GC.AllocateUninitializedArray<byte>(checked((int)trusted.Length));
+        await trusted.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+        return bytes;
+    }
+
+    internal ViewerFileIdentity Publish(
+        bool protectPublished = false,
+        Action? afterValidation = null,
+        Action? afterCommitBeforeProtection = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException("Guarded source-layer publication currently requires Windows.");
+        }
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_published)
+        {
+            throw new InvalidOperationException("The source layer was already published.");
+        }
+        ViewerFileIdentity expected = _stagingIdentity ??
+            throw new InvalidOperationException("The exported source layer has not been validated.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        _source.Dispose();
+        _backup.Dispose();
+        _staging?.Dispose();
+        _staging = null;
+        using Microsoft.Win32.SafeHandles.SafeFileHandle transaction =
+            ViewerWindowsFiles.CreatePublicationTransaction();
+        using FileStream source = ViewerWindowsFiles.OpenTransactedForPublication(
+            _destination, _destination, transaction, forRename: false);
+        using FileStream backup = ViewerWindowsFiles.OpenTransactedForPublication(
+            _backupPath, _backupPath, transaction, forRename: false);
+        using FileStream staging = ViewerWindowsFiles.OpenTransactedForPublication(
+            _stagingPath, _stagingPath, transaction, forRename: true);
+        if (!_sourceIdentity.Matches(ReadIdentity(source, _destination, _parentIdentity)) ||
+            !_backupIdentity.Matches(ReadIdentity(backup, _backupPath, _parentIdentity)) ||
+            !expected.Matches(ReadIdentity(staging, _stagingPath, _parentIdentity)))
         {
             throw new IOException("The source layer changed before publication. No source bytes were replaced.");
         }
-        ViewerWindowsFiles.RenameReplacingOpenTarget(
-            _stagingPath, _stagingPath, _stagingPhysicalIdentity, _parent, _name);
+        afterValidation?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
+        ViewerWindowsFiles.RenameReplacingOpenTarget(staging.SafeFileHandle, _parent, _name);
+        ViewerFileIdentity published = expected with { FullPath = _destination };
+        if (protectPublished)
+        {
+            // A read-only transaction handle can overlap the ordinary guard after commit.
+            staging.Dispose();
+        }
+        using FileStream? handoff = protectPublished
+            ? ViewerWindowsFiles.OpenTransactedReadGuard(_destination, _destination, transaction)
+            : null;
+        if (handoff is not null &&
+            !published.Matches(ReadIdentity(handoff, _destination, _parentIdentity)))
+        {
+            throw new IOException("The staged source changed inside the publication transaction.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            ViewerWindowsFiles.CommitPublicationTransaction(transaction);
+        }
+        catch (IOException failure)
+        {
+            _rollbackFailed = true;
+            throw new IOException(
+                $"The source publication could not be confirmed. The prior source backup is retained at '{_backupPath}'.",
+                failure);
+        }
         _published = true;
         _stagingNoLongerNamed = true;
-        _staging.Dispose();
-        _staging = null;
-        return expected with { FullPath = _destination, ParentIdentity = _parentIdentity };
+        if (protectPublished)
+        {
+            try
+            {
+                afterCommitBeforeProtection?.Invoke();
+                RetainDestination(published);
+                RetainBackup();
+            }
+            catch (IOException failure)
+            {
+                _rollbackFailed = true;
+                throw new IOException(
+                    $"The staged source was published, but its file could not be retained for acknowledgement. " +
+                    $"The prior source backup is retained at '{_backupPath}'.",
+                    failure);
+            }
+            catch
+            {
+                _rollbackFailed = true;
+                throw;
+            }
+        }
+        return published;
     }
 
-    internal void Rollback()
+    internal void Rollback(
+        bool protectRestored = false,
+        Action? afterValidation = null,
+        Action? afterCommitBeforeProtection = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -213,20 +428,70 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         {
             return;
         }
+        ReleasePublishedGuard();
         try
         {
-            ViewerWindowsFiles.RenameReplacingOpenTarget(
-                _backupPath, _backupPath, _backupIdentity.PhysicalIdentity ??
-                    throw new InvalidDataException("The rollback link has no physical identity."),
-                _parent, _name);
-            _backupNoLongerNamed = true;
+            ViewerFileIdentity staged = _stagingIdentity ??
+                throw new InvalidDataException("The published source has no observed identity.");
+            ViewerFileIdentity published = staged with { FullPath = _destination };
+            string directory = Path.GetDirectoryName(_backupPath) ??
+                throw new InvalidDataException("The rollback link has no parent directory.");
+            string recoveryPath = Path.Combine(directory, $".openusd-source-rollback-{Guid.NewGuid():N}.tmp");
+            using Microsoft.Win32.SafeHandles.SafeFileHandle transaction =
+                ViewerWindowsFiles.CreatePublicationTransaction();
+            using FileStream source = ViewerWindowsFiles.OpenTransactedForPublication(
+                _destination, _destination, transaction, forRename: false);
+            using FileStream backup = ViewerWindowsFiles.OpenTransactedForPublication(
+                _backupPath, _backupPath, transaction, forRename: false);
+            if (!published.Matches(ReadIdentity(source, _destination, _parentIdentity)) ||
+                !_backupIdentity.Matches(ReadIdentity(backup, _backupPath, _parentIdentity)))
+            {
+                throw new IOException("The published source or its backup changed before rollback.");
+            }
+            ViewerWindowsFiles.CreateTransactedHardLink(recoveryPath, _backupPath, transaction);
+            using FileStream recovery = ViewerWindowsFiles.OpenTransactedForPublication(
+                recoveryPath, recoveryPath, transaction, forRename: true);
+            ViewerFileIdentity expectedRecovery = _backupIdentity with { FullPath = recoveryPath };
+            if (!expectedRecovery.Matches(ReadIdentity(recovery, recoveryPath, _parentIdentity)))
+            {
+                throw new IOException("The source recovery link changed before rollback.");
+            }
+            afterValidation?.Invoke();
+            ViewerWindowsFiles.RenameReplacingOpenTarget(recovery.SafeFileHandle, _parent, _name);
+            ViewerFileIdentity restored = _backupIdentity with { FullPath = _destination };
+            if (protectRestored)
+            {
+                recovery.Dispose();
+            }
+            using FileStream? handoff = protectRestored
+                ? ViewerWindowsFiles.OpenTransactedReadGuard(_destination, _destination, transaction)
+                : null;
+            if (handoff is not null &&
+                !restored.Matches(ReadIdentity(handoff, _destination, _parentIdentity)))
+            {
+                throw new IOException("The source recovery link changed inside the transaction.");
+            }
+            ViewerWindowsFiles.CommitPublicationTransaction(transaction);
             _published = false;
+            if (protectRestored)
+            {
+                afterCommitBeforeProtection?.Invoke();
+                RetainDestination(restored);
+            }
         }
         catch
         {
             _rollbackFailed = true;
             throw;
         }
+    }
+
+    internal void ReleasePublishedGuard()
+    {
+        _publishedGuard?.Dispose();
+        _publishedGuard = null;
+        _publishedBackupGuard?.Dispose();
+        _publishedBackupGuard = null;
     }
 
     public ValueTask DisposeAsync()
@@ -242,12 +507,15 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         _disposed = true;
         try
         {
+            ReleasePublishedGuard();
+            _staging?.Dispose();
+            _staging = null;
             if (!_stagingNoLongerNamed)
             {
                 ViewerWindowsFiles.DeleteOwnedPublicationFile(
                     _stagingPath, _stagingPath, _stagingPhysicalIdentity);
             }
-            if (!_backupNoLongerNamed && !_rollbackFailed)
+            if (!_rollbackFailed)
             {
                 ViewerWindowsFiles.DeleteOwnedPublicationFile(
                     _backupPath, _backupPath, _backupIdentity.PhysicalIdentity ??
@@ -264,6 +532,44 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         return ValueTask.CompletedTask;
     }
 
+    [SupportedOSPlatform("windows")]
+    private void RetainDestination(ViewerFileIdentity expected)
+    {
+        FileStream guard = ViewerWindowsFiles.OpenRead(_destination, _destination);
+        try
+        {
+            if (!expected.Matches(ReadIdentity(guard, _destination, _parentIdentity)))
+            {
+                throw new IOException("The source layer changed after the transaction committed.");
+            }
+            _publishedGuard = guard;
+        }
+        catch
+        {
+            guard.Dispose();
+            throw;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private void RetainBackup()
+    {
+        FileStream guard = ViewerWindowsFiles.OpenRead(_backupPath, _backupPath);
+        try
+        {
+            if (!_backupIdentity.Matches(ReadIdentity(guard, _backupPath, _parentIdentity)))
+            {
+                throw new IOException("The rollback backup changed after the transaction committed.");
+            }
+            _publishedBackupGuard = guard;
+        }
+        catch
+        {
+            guard.Dispose();
+            throw;
+        }
+    }
+
     private static async Task<ViewerFileIdentity> ReadIdentityAsync(
         FileStream stream,
         string path,
@@ -276,17 +582,28 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         }
         stream.Position = 0;
         long length = stream.Length;
+        if (length > ViewerFileIdentity.MaximumSourceFileBytes)
+        {
+            throw new InvalidDataException("A source layer exceeds the 16 MiB identity read limit.");
+        }
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[64 * 1024];
         long total = 0;
         while (true)
         {
-            int read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            int requested = (int)Math.Max(1, Math.Min(
+                buffer.Length, ViewerFileIdentity.MaximumSourceFileBytes - total));
+            int read = await stream.ReadAsync(buffer.AsMemory(0, requested), cancellationToken)
+                .ConfigureAwait(false);
             if (read == 0)
             {
                 break;
             }
-            total = checked(total + read);
+            if (read > ViewerFileIdentity.MaximumSourceFileBytes - total)
+            {
+                throw new InvalidDataException("A source layer grew beyond the 16 MiB identity read limit.");
+            }
+            total += read;
             hash.AppendData(buffer, 0, read);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -308,17 +625,27 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         }
         stream.Position = 0;
         long length = stream.Length;
+        if (length > ViewerFileIdentity.MaximumSourceFileBytes)
+        {
+            throw new InvalidDataException("A source layer exceeds the 16 MiB identity read limit.");
+        }
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[64 * 1024];
         long total = 0;
         while (true)
         {
-            int read = stream.Read(buffer, 0, buffer.Length);
+            int requested = (int)Math.Max(1, Math.Min(
+                buffer.Length, ViewerFileIdentity.MaximumSourceFileBytes - total));
+            int read = stream.Read(buffer, 0, requested);
             if (read == 0)
             {
                 break;
             }
-            total = checked(total + read);
+            if (read > ViewerFileIdentity.MaximumSourceFileBytes - total)
+            {
+                throw new InvalidDataException("A source layer grew beyond the 16 MiB identity read limit.");
+            }
+            total += read;
             hash.AppendData(buffer, 0, read);
         }
         if (total != length || stream.Length != length)
@@ -328,16 +655,6 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         return new ViewerFileIdentity(
             path, true, total, Convert.ToHexString(hash.GetHashAndReset()),
             ViewerWindowsFiles.GetIdentity(stream.SafeFileHandle), parentIdentity);
-    }
-
-    private static ViewerFileIdentity Observe(string path, ViewerPhysicalFileIdentity parentIdentity)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            throw new PlatformNotSupportedException("Guarded source-layer publication currently requires Windows.");
-        }
-        using FileStream stream = ViewerWindowsFiles.OpenReadForReplacement(path, path);
-        return ReadIdentity(stream, path, parentIdentity);
     }
 
     private static string SelectExportExtension(string sourcePath, FileStream source)

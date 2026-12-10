@@ -1901,9 +1901,9 @@ HdSilkMesh::_InitRepr(TfToken const& reprToken, HdDirtyBits* /*dirtyBits*/)
     }
 }
 
-// Generated NURBS patches publish their output sizes as a topology-only plan
-// primvar. Planning here never requests points, normals, topology, or vertex
-// primvars, because each of those requests evaluates the patch.
+// Generated NURBS patches publish output sizes as a plan primvar. A trimmed
+// patch plan reads trim data to derive its topology, but does not request
+// patch control points, generated positions, normals, or vertex primvars.
 static HdSilkMeshPreparationPlan
 PlanNurbsMeshPreparation(
     HdSceneDelegate* sceneDelegate,

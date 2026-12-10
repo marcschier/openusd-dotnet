@@ -2920,7 +2920,7 @@ public sealed partial class RuntimePackageTests
                   <packageSources>
                     <clear />
                     <add key="isolated-openusd-feed" value="{packageRoot}" />
-                    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                    <add key="nuget.org" value="{DependencyPackageSource()}" />
                   </packageSources>
                   <packageSourceMapping>
                     <packageSource key="isolated-openusd-feed">
@@ -3088,7 +3088,7 @@ public sealed partial class RuntimePackageTests
                   <packageSources>
                     <clear />
                     <add key="isolated-openusd-feed" value="{packageRoot}" />
-                    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                    <add key="nuget.org" value="{DependencyPackageSource()}" />
                   </packageSources>
                   <packageSourceMapping>
                     <packageSource key="isolated-openusd-feed">
@@ -3863,6 +3863,7 @@ public sealed partial class RuntimePackageTests
             Console.WriteLine(result.Output.Trim());
             await Assert.That(result.ExitCode).IsEqualTo(0);
             await Assert.That(result.Output).Contains("PACKAGE_EXECUTION_OK");
+            await Assert.That(result.Output).Contains("NATIVE_AOT=true");
             await Assert.That(result.Output).Contains($"ABI={RequiredDataAbiVersion}");
             await Assert.That(result.Output)
                 .Contains($"CAPABILITIES=0x{RequiredDataCapabilities:X}");
@@ -3881,6 +3882,9 @@ public sealed partial class RuntimePackageTests
             await Assert.That(result.Output).Contains(platform.Rid == "win-x64"
                 ? "PORTABLE_REVIEW_DOCUMENT=true"
                 : "PORTABLE_REVIEW_DOCUMENT=unsupported-host");
+            await Assert.That(result.Output).Contains(platform.Rid == "win-x64"
+                ? "PORTABLE_REVIEW_AUTHORIZATION=true"
+                : "PORTABLE_REVIEW_AUTHORIZATION=unsupported-host");
             await Assert.That(result.Output).Contains("RESOLVER_PRIMARY=ArDefaultResolver");
             await Assert.That(result.Output).Contains("RESOLVER_BULK=true");
             await Assert.That(result.Output).Contains("RESOLVER_SCOPED=true");
@@ -4519,7 +4523,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -5800,7 +5804,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="runtime-packages" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
             </configuration>
             """);
@@ -5879,7 +5883,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -6068,7 +6072,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -6438,7 +6442,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -6751,6 +6755,8 @@ public sealed partial class RuntimePackageTests
                         StringComparison.OrdinalIgnoreCase);
 
                     Console.WriteLine("PACKAGE_EXECUTION_OK");
+                    Console.WriteLine(System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported
+                        ? "NATIVE_AOT=false" : "NATIVE_AOT=true");
                     Console.WriteLine($"ABI={OpenUsdNativeRuntime.AbiVersion}");
                     Console.WriteLine($"CAPABILITIES=0x{OpenUsdNativeRuntime.Capabilities:X}");
                     Console.WriteLine($"PLUGINS={plugins}");
@@ -6769,6 +6775,9 @@ public sealed partial class RuntimePackageTests
                     Console.WriteLine(portableReviewSupported
                         ? "PORTABLE_REVIEW_DOCUMENT=true"
                         : "PORTABLE_REVIEW_DOCUMENT=unsupported-host");
+                    Console.WriteLine(portableReviewSupported
+                        ? "PORTABLE_REVIEW_AUTHORIZATION=true"
+                        : "PORTABLE_REVIEW_AUTHORIZATION=unsupported-host");
                     Console.WriteLine($"RESOLVER_PRIMARY={UsdResolver.PrimaryTypeName}");
                     Console.WriteLine($"RESOLVER_BULK={resolverBulk.ToString().ToLowerInvariant()}");
                     Console.WriteLine(
@@ -6859,7 +6868,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -7540,7 +7549,7 @@ public sealed partial class RuntimePackageTests
               <packageSources>
                 <clear />
                 <add key="isolated-openusd-feed" value="{packageRoot}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                <add key="nuget.org" value="{DependencyPackageSource()}" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="isolated-openusd-feed">
@@ -10224,6 +10233,10 @@ public sealed partial class RuntimePackageTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
     }
+
+    private static string DependencyPackageSource() =>
+        Environment.GetEnvironmentVariable("OPENUSD_PACKAGE_TEST_DEPENDENCY_FEED") ??
+        "https://api.nuget.org/v3/index.json";
 
     private static string CreateWorkRoot(string repositoryRoot)
     {

@@ -3859,6 +3859,8 @@ public sealed partial class MainWindow : Window, IDisposable
                 _reviewRecoveryDocument = prepared.RecoveryDocument;
                 _reviewRecoveryRevision = ulong.MaxValue;
                 _reviewRecoveryWrittenRevision = ulong.MaxValue;
+                _reviewRecoverySourceFingerprint = null;
+                _reviewRecoveryWrittenSourceFingerprint = null;
                 _backendHost = backendHost;
                 _hierarchy = document.Hierarchy;
                 _timing = document.Timing;

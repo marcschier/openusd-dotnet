@@ -467,6 +467,11 @@ int32_t Execute(const openusd_layer* handle, const Snapshot& expected, Snapshot 
         WriteError(error, "Editing layer identity/generation is stale.");
         return OPENUSD_EDIT_STALE_TARGET;
     }
+    if (!IsCurrentReviewLayer(handle->stage, record))
+    {
+        WriteError(error, "Only the current registered user-review layer admits authored mutations; other layers are capture-only.");
+        return OPENUSD_EDIT_NOT_EDITABLE;
+    }
     if (!record.layer->PermissionToEdit())
     {
         WriteError(error, "Editing layer is not editable.");

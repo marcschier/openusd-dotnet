@@ -83,7 +83,7 @@ public sealed class MainWindowSourceSavingTests
 
                     await Assert.That(Required<TextBlock>(window, "ViewerStatus").Text)
                         .IsEqualTo(
-                            "Error: Source layer was not published: " +
+                            "Error: Source publication did not complete: " +
                             "Open a document before publishing its source layer.");
                     byte[] currentSourceBytes = await File.ReadAllBytesAsync(sourcePath);
                     await Assert.That(currentSourceBytes.SequenceEqual(sourceBytes)).IsTrue();

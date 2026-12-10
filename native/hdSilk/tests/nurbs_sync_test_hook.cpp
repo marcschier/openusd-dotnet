@@ -4,6 +4,7 @@
 
 #include "geometry_sync_page.h"
 #include "renderDelegate.h"
+#include "nurbsGeometry.h"
 #include "nurbsSceneIndexPlugin.h"
 
 #include "pxr/base/gf/vec2d.h"
@@ -235,37 +236,6 @@ public:
 
 private:
     SdfPath _path;
-};
-
-class TrimDiagnostic final : public TfDiagnosticMgr::Delegate
-{
-public:
-    TrimDiagnostic() { TfDiagnosticMgr::GetInstance().AddDelegate(this); }
-    ~TrimDiagnostic() override { TfDiagnosticMgr::GetInstance().RemoveDelegate(this); }
-
-    void IssueStatus(const TfStatus&) override {}
-    void IssueError(const TfError&) override { unexpected = true; }
-    void IssueFatalError(const TfCallContext&, const std::string&) override
-    {
-        unexpected = true;
-        _UnhandledAbort();
-    }
-    void IssueWarning(const TfWarning& warning) override
-    {
-        const std::string text = warning.GetCommentary();
-        if (text.find("/Patch") != std::string::npos &&
-            text.find("trimmed NURBS patches are not supported.") != std::string::npos)
-        {
-            ++trimWarnings;
-        }
-        else
-        {
-            unexpected = true;
-        }
-    }
-
-    size_t trimWarnings = 0;
-    bool unexpected = false;
 };
 
 class NoDiagnostic final : public TfDiagnosticMgr::Delegate
@@ -1458,7 +1428,76 @@ int32_t VerifyEmptyPointWeightsRejectionAndAbsentRecovery(bool patch)
         ? 0 : 10;
 }
 
-int32_t VerifyTrimmedPatchRejectionAndRecovery()
+int32_t VerifyOversizedTrimArrays()
+{
+    const char* const names[] = {
+        "counts", "orders", "vertexCounts", "knots", "ranges", "points"};
+    const size_t oversized = HdSilkNurbs::MaxTrimSegments + 1;
+    for (size_t index = 0; index < 6; ++index)
+    {
+        const auto reads = std::make_shared<size_t>(0);
+        NurbsScene scene;
+        if (!scene.Open(PatchPath, reads))
+        {
+            return 1;
+        }
+
+        VtValue values;
+        if (index < 3)
+        {
+            values = VtValue(VtIntArray(oversized, 1));
+        }
+        else if (index == 3)
+        {
+            values = VtValue(VtDoubleArray(
+                HdSilkNurbs::MaxTrimSegments * 2 + 1, 0.0));
+        }
+        else if (index == 4)
+        {
+            values = VtValue(VtVec2dArray(oversized, GfVec2d(0.0, 1.0)));
+        }
+        else
+        {
+            values = VtValue(VtVec3dArray(oversized, GfVec3d(0.0, 0.0, 1.0)));
+        }
+
+        const std::string attribute = std::string("trimCurve:") + names[index];
+        if (!scene.Set(PatchPath, attribute.c_str(), values))
+        {
+            return 2;
+        }
+        PointWeightsDiagnostic diagnostic(
+            PatchPath,
+            std::string("trim curve ") + names[index] +
+                " array exceeds the supported size limit.");
+        const auto rejected = scene.converted->GetPrim(PatchPath);
+        const auto plan = HdPrimvarsSchema::GetFromParent(rejected.dataSource)
+            .GetPrimvar(HdSilkNurbsGeneratedGeometryPlanPrimvar())
+            .GetPrimvarValue();
+        if (!plan)
+        {
+            return 3;
+        }
+        const VtValue planValue = plan->GetValue(0.0f);
+        if (!planValue.IsHolding<VtUInt64Array>() ||
+            !planValue.UncheckedGet<VtUInt64Array>().empty() ||
+            !VerifyRejectedPatchOutput(rejected) || *reads != 0 ||
+            diagnostic.rejectionWarnings == 0 || diagnostic.unexpected)
+        {
+            return static_cast<int32_t>(4 + index);
+        }
+
+        if (!scene.Clear(PatchPath, attribute.c_str()) ||
+            !VerifyRationalPatchOutput(scene.converted->GetPrim(PatchPath), 2.0) ||
+            *reads == 0 || diagnostic.unexpected)
+        {
+            return static_cast<int32_t>(10 + index);
+        }
+    }
+    return 0;
+}
+
+int32_t VerifyTrimmedPatchAcceptanceAndRecovery()
 {
     NurbsScene scene;
     if (!scene.Open() ||
@@ -1494,33 +1533,60 @@ int32_t VerifyTrimmedPatchRejectionAndRecovery()
     {
         return 3;
     }
+    NoDiagnostic diagnostic;
+    const auto trimmed = scene.converted->GetPrim(PatchPath);
+    const auto topology = HdMeshSchema::GetFromParent(trimmed.dataSource).GetTopology();
+    const auto trimmedPoints =
+        GeneratedPoints(trimmed, HdPrimvarsSchemaTokens->points);
+    const auto trimmedNormals =
+        GeneratedPoints(trimmed, HdPrimvarsSchemaTokens->normals);
+    const auto faceCounts = topology.GetFaceVertexCounts()
+        ? topology.GetFaceVertexCounts()->GetTypedValue(0.0f)
+        : VtIntArray{};
+    const auto faceIndices = topology.GetFaceVertexIndices()
+        ? topology.GetFaceVertexIndices()->GetTypedValue(0.0f)
+        : VtIntArray{};
+    size_t expectedIndexCount = 0;
+    for (int32_t faceCount : faceCounts)
     {
-        TrimDiagnostic diagnostic;
-        const auto rejected = scene.converted->GetPrim(PatchPath);
-        const auto topology = HdMeshSchema::GetFromParent(rejected.dataSource).GetTopology();
-        if (rejected.primType != HdPrimTypeTokens->mesh ||
-            !topology.GetFaceVertexCounts() || !topology.GetFaceVertexIndices() ||
-            !GeneratedPoints(rejected, HdPrimvarsSchemaTokens->points).empty() ||
-            !GeneratedPoints(rejected, HdPrimvarsSchemaTokens->normals).empty() ||
-            !topology.GetFaceVertexCounts()->GetTypedValue(0.0f).empty() ||
-            !topology.GetFaceVertexIndices()->GetTypedValue(0.0f).empty() ||
-            diagnostic.trimWarnings != 1 || diagnostic.unexpected)
+        if (faceCount < 3 || faceCount > 4)
+        {
+            return 4;
+        }
+        expectedIndexCount += static_cast<size_t>(faceCount);
+    }
+    if (trimmed.primType != HdPrimTypeTokens->mesh ||
+        trimmedPoints.empty() || trimmedNormals.size() != trimmedPoints.size() ||
+        faceCounts.empty() || faceIndices.size() != expectedIndexCount ||
+        diagnostic.unexpected)
+    {
+        return 4;
+    }
+    for (const GfVec3f& point : trimmedPoints)
+    {
+        if (!std::isfinite(point[0]) || !std::isfinite(point[1]) ||
+            !std::isfinite(point[2]) || point[0] < -1e-5f ||
+            point[0] > 2.0f + 1e-5f || point[1] < -1e-5f ||
+            point[1] > 2.0f + 1e-5f || std::abs(point[2]) > 1e-5f)
+        {
+            return 4;
+        }
+    }
+    for (int32_t index : faceIndices)
+    {
+        if (index < 0 || static_cast<size_t>(index) >= trimmedPoints.size())
         {
             return 4;
         }
     }
     HdDirtyBits dirty = target.rprim->PropagateRprimDirtyBits(
         tracker.GetRprimDirtyBits(PatchPath));
-    if ((dirty & HdChangeTracker::DirtyTopology) == 0 || !target.Sync(dirty) ||
-        target.renderDelegate.GetSceneState()->HasMeshPath(PatchPath.GetString()))
+    if ((dirty & HdChangeTracker::DirtyTopology) == 0 ||
+        (dirty & HdChangeTracker::DirtyPoints) == 0 ||
+        !target.Sync(dirty) ||
+        !target.VerifyPublished(PatchPath, trimmedPoints))
     {
         return 5;
-    }
-    uint32_t commands = 0;
-    const auto removed = target.renderDelegate.GetSceneState()->BuildPage(nullptr, &commands);
-    if (!HdSilkTest::HasMeshRemoval(removed, PatchPath.GetString()))
-    {
-        return 6;
     }
     tracker.MarkRprimClean(PatchPath, HdChangeTracker::Clean);
     for (const char* name : {"trimCurve:counts", "trimCurve:orders", "trimCurve:vertexCounts",
@@ -1528,16 +1594,20 @@ int32_t VerifyTrimmedPatchRejectionAndRecovery()
     {
         if (!patch.GetAttribute(TfToken(name)).Clear())
         {
-            return 7;
+            return 6;
         }
     }
     scene.source->ApplyPendingUpdates();
     const auto recovered = scene.converted->GetPrim(PatchPath);
     dirty = target.rprim->PropagateRprimDirtyBits(tracker.GetRprimDirtyBits(PatchPath));
-    return VerifyRationalPatchOutput(recovered, 2.0) &&
-        (dirty & HdChangeTracker::DirtyTopology) != 0 && target.Sync(dirty) &&
-        target.VerifyPublished(PatchPath, GeneratedPoints(recovered, HdPrimvarsSchemaTokens->points))
-        ? 0 : 8;
+    if (!VerifyRationalPatchOutput(recovered, 2.0) ||
+        (dirty & HdChangeTracker::DirtyTopology) == 0 || !target.Sync(dirty) ||
+        !target.VerifyPublished(
+            PatchPath, GeneratedPoints(recovered, HdPrimvarsSchemaTokens->points)))
+    {
+        return 7;
+    }
+    return 0;
 }
 
 // Form tokens describe how the authored control grid and knots already close
@@ -1686,7 +1756,16 @@ openusd_hdsilk_test_nurbs_sync(const char* pluginPath, int32_t scenario)
     {
     case 0: return VerifyRationalSync(false);
     case 1: return VerifyRationalSync(true);
-    case 2: return VerifyTrimmedPatchRejectionAndRecovery();
+    case 2:
+    {
+        const int32_t result = VerifyTrimmedPatchAcceptanceAndRecovery();
+        if (result != 0)
+        {
+            return result;
+        }
+        const int32_t oversizedResult = VerifyOversizedTrimArrays();
+        return oversizedResult == 0 ? 0 : oversizedResult + 7;
+    }
     case 3: return VerifyDirtyWeightUpdate(false);
     case 4: return VerifyDirtyWeightUpdate(true);
     case 5: return VerifyBoundedNurbsPreparation(false);

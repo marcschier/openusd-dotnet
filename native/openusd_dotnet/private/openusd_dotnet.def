@@ -404,3 +404,4 @@ EXPORTS
     openusd_stage_get_linear_units @402
     openusd_stage_review_adopt @403
     openusd_stage_review_source_acknowledge_publication @404
+    openusd_stage_review_source_export @405

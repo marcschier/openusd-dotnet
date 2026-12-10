@@ -148,7 +148,7 @@ public sealed partial class RuntimePackageTests
                   <packageSources>
                     <clear />
                     <add key="local" value="{System.Security.SecurityElement.Escape(packageRoot)}" />
-                    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                    <add key="nuget.org" value="{DependencyPackageSource()}" />
                   </packageSources>
                   <packageSourceMapping>
                     <packageSource key="local"><package pattern="OpenUsd*" /></packageSource>

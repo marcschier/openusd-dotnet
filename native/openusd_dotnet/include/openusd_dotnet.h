@@ -347,6 +347,7 @@ typedef struct openusd_image_info
 #define OPENUSD_CAPABILITY_STAGE_LINEAR_UNITS (UINT64_C(1) << 34)
 #define OPENUSD_CAPABILITY_REVIEW_STAGE_ADOPTION (UINT64_C(1) << 35)
 #define OPENUSD_CAPABILITY_REVIEW_SOURCE_PUBLICATION (UINT64_C(1) << 36)
+#define OPENUSD_CAPABILITY_REVIEW_SOURCE_TRUSTED_EXPORT (UINT64_C(1) << 37)
 
 typedef struct openusd_ocio_processor openusd_ocio_processor;
 

@@ -97,6 +97,30 @@ internal static class ViewerWindowsFiles
         }
     }
 
+    internal static FileStream OpenOwnedStagingForWrite(
+        string path, ViewerPhysicalFileIdentity expectedIdentity)
+    {
+        SafeFileHandle handle = Open(
+            path, GenericRead | GenericWrite | DeleteAccess, 1, 3,
+            OpenReparsePoint | Overlapped);
+        try
+        {
+            CheckKind(handle, directory: false);
+            RequireCanonicalPath(handle, path);
+            if (GetIdentity(handle) != expectedIdentity)
+            {
+                throw new IOException(
+                    "The owned staging file was replaced before trusted source bytes could be written.");
+            }
+            return new FileStream(handle, FileAccess.ReadWrite, 64 * 1024, isAsync: true);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
     internal static FileStream OpenForReplacementOperation(string path, string expectedPath)
     {
         SafeFileHandle handle = Open(
@@ -111,6 +135,69 @@ internal static class ViewerWindowsFiles
         {
             handle.Dispose();
             throw;
+        }
+    }
+
+    internal static SafeFileHandle CreatePublicationTransaction()
+    {
+        SafeFileHandle transaction = CreateTransactionNative(0, 0, 0, 0, 0, 0, null);
+        if (!transaction.IsInvalid)
+        {
+            return transaction;
+        }
+        IOException error = Error("Could not start a source-layer publication transaction.");
+        transaction.Dispose();
+        throw error;
+    }
+
+    internal static FileStream OpenTransactedForPublication(
+        string path, string expectedPath, SafeFileHandle transaction, bool forRename)
+        => OpenTransacted(
+            path, expectedPath, transaction,
+            GenericRead | (forRename ? DeleteAccess : 0),
+            1 | (forRename ? 0u : ShareDelete));
+
+    internal static FileStream OpenTransactedReadGuard(
+        string path, string expectedPath, SafeFileHandle transaction)
+        => OpenTransacted(path, expectedPath, transaction, GenericRead, 1);
+
+    private static FileStream OpenTransacted(
+        string path, string expectedPath, SafeFileHandle transaction, uint access, uint share)
+    {
+        SafeFileHandle handle = CreateFileTransactedW(
+            NativePath(path), access, share, 0, 3, OpenReparsePoint | Overlapped,
+            0, transaction, 0, 0);
+        if (handle.IsInvalid)
+        {
+            throw OpenError(handle, path);
+        }
+        try
+        {
+            CheckKind(handle, directory: false);
+            RequireCanonicalPath(handle, expectedPath);
+            return new FileStream(handle, FileAccess.Read, 64 * 1024, isAsync: true);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    internal static void CreateTransactedHardLink(
+        string linkPath, string existingPath, SafeFileHandle transaction)
+    {
+        if (!CreateHardLinkTransactedW(NativePath(linkPath), NativePath(existingPath), 0, transaction))
+        {
+            throw Error("The source-layer recovery link could not be created in the transaction.");
+        }
+    }
+
+    internal static void CommitPublicationTransaction(SafeFileHandle transaction)
+    {
+        if (!CommitTransactionNative(transaction))
+        {
+            throw Error("The source-layer publication transaction could not be committed.");
         }
     }
 
@@ -211,6 +298,13 @@ internal static class ViewerWindowsFiles
         {
             throw new IOException("The publication source changed before its atomic rename.");
         }
+        RenameReplacingOpenTarget(source.SafeFileHandle, parent, name);
+    }
+
+    internal static void RenameReplacingOpenTarget(
+        SafeFileHandle source, SafeFileHandle parent, string name)
+    {
+        ValidateRenameName(name);
         bool retained = false;
         try
         {
@@ -229,7 +323,7 @@ internal static class ViewerWindowsFiles
             {
                 info.Name[index] = destination[index];
             }
-            if (!RenameFile(source.SafeFileHandle, 22, ref info, (uint)Marshal.SizeOf<RenameInfo>()))
+            if (!RenameFile(source, 22, ref info, (uint)Marshal.SizeOf<RenameInfo>()))
             {
                 throw Error("The source layer could not be atomically published.");
             }
@@ -285,30 +379,39 @@ internal static class ViewerWindowsFiles
 
     private static SafeFileHandle Open(string path, uint access, uint share, uint creation, uint flags)
     {
-        string nativePath = path;
-        if (path.Length >= 260 && !path.StartsWith(@"\\?\", StringComparison.Ordinal))
-        {
-            string fullPath = NormalizePath(path);
-            nativePath = fullPath.StartsWith(@"\\", StringComparison.Ordinal)
-                ? @"\\?\UNC\" + fullPath[2..]
-                : @"\\?\" + fullPath;
-        }
-        SafeFileHandle handle = CreateFileW(nativePath, access, share, 0, creation, flags, 0);
+        SafeFileHandle handle = CreateFileW(NativePath(path), access, share, 0, creation, flags, 0);
         if (!handle.IsInvalid)
         {
             return handle;
         }
+        throw OpenError(handle, path);
+    }
+
+    private static string NativePath(string path)
+    {
+        if (path.Length >= 260 && !path.StartsWith(@"\\?\", StringComparison.Ordinal))
+        {
+            string fullPath = NormalizePath(path);
+            return fullPath.StartsWith(@"\\", StringComparison.Ordinal)
+                ? @"\\?\UNC\" + fullPath[2..]
+                : @"\\?\" + fullPath;
+        }
+        return path;
+    }
+
+    private static Exception OpenError(SafeFileHandle handle, string path)
+    {
         int error = Marshal.GetLastPInvokeError();
         handle.Dispose();
         if (error == 2)
         {
-            throw new FileNotFoundException("The selected file does not exist.", path);
+            return new FileNotFoundException("The selected file does not exist.", path);
         }
         if (error == 3)
         {
-            throw new DirectoryNotFoundException("The selected file's directory does not exist.");
+            return new DirectoryNotFoundException("The selected file's directory does not exist.");
         }
-        throw new IOException($"Could not retain the filesystem path '{path}'.", new Win32Exception(error));
+        return new IOException($"Could not retain the filesystem path '{path}'.", new Win32Exception(error));
     }
 
     private static void CheckKind(SafeFileHandle handle, bool directory)
@@ -410,6 +513,21 @@ internal static class ViewerWindowsFiles
     private static extern SafeFileHandle CreateFileW(
         string name, uint access, uint share, nint security, uint creation, uint flags, nint template);
 
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileTransactedW(
+        string name, uint access, uint share, nint security, uint creation, uint flags,
+        nint template, SafeFileHandle transaction, nint miniVersion, nint extendedParameter);
+
+    [DllImport("ktmw32.dll", EntryPoint = "CreateTransaction", ExactSpelling = true,
+        CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateTransactionNative(
+        nint security, nint unitOfWork, uint options, uint isolationLevel,
+        uint isolationFlags, uint timeout, string? description);
+
+    [DllImport("ktmw32.dll", EntryPoint = "CommitTransaction", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CommitTransactionNative(SafeFileHandle transaction);
+
     [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", ExactSpelling = true, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileId(SafeFileHandle handle, int kind, out FileIdInfo info, uint size);
@@ -433,4 +551,9 @@ internal static class ViewerWindowsFiles
     [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLinkW(string fileName, string existingFileName, nint securityAttributes);
+
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLinkTransactedW(
+        string fileName, string existingFileName, nint securityAttributes, SafeFileHandle transaction);
 }

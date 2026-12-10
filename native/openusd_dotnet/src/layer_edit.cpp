@@ -223,6 +223,11 @@ bool Matches(const Identity& identity, const openusd_stage* stage, const LayerRe
         && identity.layer == record.id && identity.generation == record.generation;
 }
 
+bool IsCurrentReviewLayer(const openusd_stage* stage, const LayerRecord& record)
+{
+    return record.local && record.role == 2 && record.layer == EditContext(stage).user;
+}
+
 SdfAbstractDataConstPtr Resident(const SdfLayerHandle& layer)
 {
     const auto data = DataAccess::Get(*layer);

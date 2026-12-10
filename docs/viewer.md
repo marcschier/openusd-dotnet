@@ -1455,13 +1455,17 @@ document still owns the verified root, and no other layer has changes. Each publ
 confirmation; the first confirmation also opts the document into source saving until it closes.
 Before replacing the file, the Viewer checks the captured layer identity and revision and verifies
 the source file's identity and contents. It exports to an owned staging file beside the source,
-then atomically replaces the root and saves it through OpenUSD. If that save fails, the Viewer
-restores the prior file and reloads it; if rollback fails, it retains the backup and reports its
-path. A reload failure is reported after the source bytes have been restored.
+captures its identity and SHA-256, and refuses a later path or byte substitution. The Viewer then
+replaces the root once inside the Windows publication transaction and retains an exclusive read
+guard until native acknowledgment finishes. Acknowledgment compares the published text image with
+the authorized resident layer, marks the layer clean, refreshes its save timestamp and dirtiness
+state, and refreshes the verified dependency binding without writing the source a second time.
+If publication fails before native acknowledgment, the Viewer restores the prior file and verifies
+the resident edit is unchanged. If rollback fails, it retains the backup and reports its path.
 Cancellation before publication and stale-revision refusal leave the source unchanged.
 After a successful save, the active review stays in memory but its saved baseline is invalidated and
-must be saved again. If the Viewer cannot refresh the native source binding after publication, it
-keeps the source save and disables review publication until the document is reopened. This does not
+must be saved again. If the Viewer cannot refresh the native source binding after publication, it keeps the source save
+and disables review publication until the document is reopened. This does not
 enable generic or implicit source writes; dependencies, other layers, and unsupported source
 profiles are never published by this command.
 
@@ -1484,6 +1488,8 @@ The save/transition policy cannot discard separately dirty source or other-layer
 saving only review. The delta exporter remains a distinct create-only operation.
 
 Verified review changes schedule a coalesced recovery checkpoint after a 750 ms quiet interval.
+Scheduling and completion track both review revision and source fingerprint, so a source publication
+refreshes the recovery checkpoint even when no additional review edit occurs.
 The cache holds at most 8 MiB of native URD payload plus bounded metadata and a SHA256 checksum;
 larger or unsupported checkpoints report recovery unavailability without discarding in-memory
 edits. It is keyed by the opened source or named review path and stored below the Viewer settings

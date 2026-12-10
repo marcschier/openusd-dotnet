@@ -495,8 +495,8 @@ public:
         return _valid ? _faceVertexIndices : VtIntArray{};
     }
 
-    // Output sizes from counts, orders, knots, ranges, and trim presence only.
-    // Control points, weights, and primvar values are not read. An empty
+    // Trimmed patch plans read trim data to derive clipped topology, but do not
+    // read patch control points, surface weights, or primvar values. An empty
     // result means evaluation at the same time refuses the geometry too.
     VtUInt64Array GetPlan(HdSampledDataSource::Time time, std::string* refusal = nullptr)
     {
@@ -668,26 +668,6 @@ private:
         return true;
     }
 
-    template <typename T>
-    static bool _HasValues(
-        const typename HdTypedSampledDataSource<T>::Handle& source,
-        HdSampledDataSource::Time time)
-    {
-        return source && !source->GetTypedValue(time).empty();
-    }
-
-    bool _HasTrimData(HdSampledDataSource::Time time) const
-    {
-        const HdNurbsPatchTrimCurveSchema trim =
-            HdNurbsPatchSchema::GetFromParent(_source.dataSource).GetTrimCurve();
-        return _HasValues<VtIntArray>(trim.GetCounts(), time) ||
-            _HasValues<VtIntArray>(trim.GetOrders(), time) ||
-            _HasValues<VtIntArray>(trim.GetVertexCounts(), time) ||
-            _HasValues<VtDoubleArray>(trim.GetKnots(), time) ||
-            _HasValues<VtVec2dArray>(trim.GetRanges(), time) ||
-            _HasValues<VtVec3dArray>(trim.GetPoints(), time);
-    }
-
     bool _ReadCurvesTopology(
         HdSampledDataSource::Time time,
         HdSilkNurbs::CurvesInput* input,
@@ -773,11 +753,91 @@ private:
         input->leftHanded = orientation &&
             orientation->GetTypedValue(time) ==
                 HdNurbsPatchSchemaTokens->leftHanded;
-        input->hasTrimData = _HasTrimData(time);
-        if (input->hasTrimData)
+
+        const HdNurbsPatchTrimCurveSchema trim = schema.GetTrimCurve();
+        const auto trimCounts = trim.GetCounts();
+        const auto trimOrders = trim.GetOrders();
+        const auto trimVertexCounts = trim.GetVertexCounts();
+        const auto trimKnots = trim.GetKnots();
+        const auto trimRanges = trim.GetRanges();
+        const auto trimPoints = trim.GetPoints();
+        const auto checkTrimSize =
+            [error](size_t size, size_t limit, const char* name) {
+                if (size <= limit)
+                {
+                    return true;
+                }
+                *error = std::string("trim curve ") + name +
+                    " array exceeds the supported size limit.";
+                return false;
+            };
+        if (trimCounts)
         {
-            *error = "trimmed NURBS patches are not supported.";
-            return false;
+            const VtIntArray values = trimCounts->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments, "counts"))
+            {
+                return false;
+            }
+            input->trimCounts.assign(values.begin(), values.end());
+        }
+        if (trimOrders)
+        {
+            const VtIntArray values = trimOrders->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments, "orders"))
+            {
+                return false;
+            }
+            input->trimOrders.assign(values.begin(), values.end());
+        }
+        if (trimVertexCounts)
+        {
+            const VtIntArray values = trimVertexCounts->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments, "vertexCounts"))
+            {
+                return false;
+            }
+            input->trimVertexCounts.assign(values.begin(), values.end());
+        }
+        if (trimKnots)
+        {
+            const VtDoubleArray values = trimKnots->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments * 2, "knots"))
+            {
+                return false;
+            }
+            input->trimKnots.assign(values.begin(), values.end());
+        }
+        if (trimRanges)
+        {
+            const VtVec2dArray values = trimRanges->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments, "ranges"))
+            {
+                return false;
+            }
+            input->trimRanges.reserve(values.size());
+            for (const GfVec2d& range : values)
+            {
+                input->trimRanges.push_back({range[0], range[1]});
+            }
+        }
+        if (trimPoints)
+        {
+            const VtVec3dArray values = trimPoints->GetTypedValue(time);
+            if (!checkTrimSize(
+                    values.size(), HdSilkNurbs::MaxTrimSegments, "points"))
+            {
+                return false;
+            }
+            input->trimPoints.reserve(values.size());
+            for (const GfVec3d& point : values)
+            {
+                input->trimPoints.push_back({point[0], point[1], point[2]});
+            }
         }
         return true;
     }

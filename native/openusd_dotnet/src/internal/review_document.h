@@ -165,6 +165,7 @@ Admission Admit(
     bool allowMatchingResidentLayers = false,
     SdfLayerHandle matchingCountedLayer = {});
 void VerifySource(const openusd_stage* stage);
+Bytes ExportSourcePublication(const openusd_stage* stage);
 void AcknowledgeSourcePublication(openusd_stage* stage);
 void VerifyFiles(const std::vector<File>& files);
 TfRefPtr<CountedData> ParseText(const Bytes& bytes);

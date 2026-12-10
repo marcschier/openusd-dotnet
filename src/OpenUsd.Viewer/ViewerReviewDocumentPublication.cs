@@ -67,7 +67,7 @@ internal sealed class ViewerReviewDocumentPublication : IAsyncDisposable
         UsdReviewDocument document = checkpoint.NativeDocument ??
             throw new InvalidOperationException("Only a newly captured native document can publish recovery.");
         var capture = new ViewerReviewSaveCapture(
-            Guid.Empty, document.OriginalTargetIdentifier, document, destination);
+            Guid.Empty, document.OriginalTargetIdentifier, document, destination, SourceBinding: null);
         return StagePayloadAsync(capture, ViewerRecoveryStore.Encode(checkpoint), cancellationToken);
     }
 

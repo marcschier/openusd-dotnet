@@ -1,6 +1,7 @@
 <Project>
 
   <PropertyGroup>
+    <OpenUsdPowerShellHost Condition="'$(OpenUsdPowerShellHost)' == ''">pwsh</OpenUsdPowerShellHost>
     <OpenUsdRequireLinuxCodecRuntime Condition="'$(OpenUsdRequireLinuxCodecRuntime)' == ''">false</OpenUsdRequireLinuxCodecRuntime>
     <OpenUsdInstallRoot Condition="'$(OpenUsdInstallRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../native/install/$(RuntimePackageRid)'))</OpenUsdInstallRoot>
     <OpenUsdShimInstallRoot Condition="'$(OpenUsdShimInstallRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../native/install/shim/$(RuntimePackageRid)'))</OpenUsdShimInstallRoot>
@@ -195,13 +196,13 @@
     <Error Condition="'$(RuntimePackageKind)' == 'Core' and !Exists('$(OpenUsdInstallRoot)/.openusd-runtime-patches.json')"
            Text="The Core SDK requires verified runtime-patch provenance before packing. Rebuild the pinned SDK." />
     <Exec Condition="'$(RuntimePackageKind)' == 'Core' and Exists('$(OpenUsdInstallRoot)/.openusd-runtime-patches.json')"
-          Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../../eng/sdk-runtime-patch-metadata.ps1&quot; -Operation Verify -SdkRoot &quot;$(OpenUsdInstallRoot)&quot; -Rid &quot;$(RuntimePackageRid)&quot;" />
+          Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(MSBuildThisFileDirectory)../../eng/sdk-runtime-patch-metadata.ps1&quot; -Operation Verify -SdkRoot &quot;$(OpenUsdInstallRoot)&quot; -Rid &quot;$(RuntimePackageRid)&quot;" />
     <Error Condition="'$(RuntimePackageKind)' == 'Core' and !Exists('%(_OpenUsdExrCoreDependency.Identity)')"
            Text="The Core EXR output dependency is missing: '%(_OpenUsdExrCoreDependency.Identity)'." />
     <Error Condition="'$(RuntimePackageKind)' == 'Core' and Exists('$(OpenUsdInstallRoot)/include/pxr/usd/sdf/storageAdmission.h') and !Exists('$(OpenUsdInstallRoot)/.openusd-storage-admission.json')"
            Text="The storage-admission SDK profile requires verified patch/header/binary provenance before packing." />
     <Exec Condition="'$(RuntimePackageKind)' == 'Core' and Exists('$(OpenUsdInstallRoot)/.openusd-storage-admission.json')"
-          Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../../eng/sdk-storage-admission-metadata.ps1&quot; -Operation Verify -SdkRoot &quot;$(OpenUsdInstallRoot)&quot; -Rid &quot;$(RuntimePackageRid)&quot;" />
+          Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(MSBuildThisFileDirectory)../../eng/sdk-storage-admission-metadata.ps1&quot; -Operation Verify -SdkRoot &quot;$(OpenUsdInstallRoot)&quot; -Rid &quot;$(RuntimePackageRid)&quot;" />
     <Error Condition="'$(RuntimePackageKind)' == 'Cesium' and !Exists('$(OpenUsdCesiumShimInstallRoot)')" Text="The OpenUsd Cesium shim install for $(RuntimePackageRid) is missing at '$(OpenUsdCesiumShimInstallRoot)'. Run eng/build-cesium-shim.ps1 -Rid $(RuntimePackageRid) before packing $(PackageId)." />
     <Error Condition="'$(RuntimePackageKind)' == 'Physics' and !Exists('$(OpenUsdPhysicsShimInstallRoot)')" Text="The OpenUsd physics shim install for $(RuntimePackageRid) is missing at '$(OpenUsdPhysicsShimInstallRoot)'. Run eng/build-physx-shim.ps1 -Rid $(RuntimePackageRid) before packing $(PackageId)." />
     <Error Condition="'$(RuntimePackageKind)' == 'Physics' and '$(RuntimePackageRid)' != 'win-x64' and '$(RuntimePackageRid)' != 'linux-x64'" Text="$(PackageId) targets $(RuntimePackageRid), which the pinned vcpkg PhysX port does not support. The port declares '(windows &amp; x64 &amp; !mingw &amp; !uwp) | (linux &amp; x64) | (linux &amp; arm64)', so no physics package exists outside win-x64 and linux-x64." />
@@ -265,7 +266,7 @@
     <Error
       Condition="'$(_OpenUsdPhysicsPackedAssetNames)' != '$(_OpenUsdPhysicsExpectedAssetNames)'"
       Text="$(PackageId) would publish native assets '$(_OpenUsdPhysicsPackedAssetNames)' but must publish exactly '$(_OpenUsdPhysicsExpectedAssetNames)'. The physics shim install also contains the Core and Imaging shims and the proprietary NVIDIA GPU modules; publishing either is a defect." />
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdPhysicsValidationScript)&quot; -PackageId &quot;$(PackageId)&quot; -Rid &quot;$(RuntimePackageRid)&quot; -WorldHeader &quot;$(_OpenUsdPhysicsWorldHeader)&quot; -MeshHeader &quot;$(_OpenUsdPhysicsMeshHeader)&quot; -ExtractHeader &quot;$(_OpenUsdPhysicsExtractHeader)&quot; -EvidencePath &quot;$(_OpenUsdPhysicsValidationEvidence)&quot; -Assets &quot;$(_OpenUsdPhysicsPackedAssetPaths)&quot;" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdPhysicsValidationScript)&quot; -PackageId &quot;$(PackageId)&quot; -Rid &quot;$(RuntimePackageRid)&quot; -WorldHeader &quot;$(_OpenUsdPhysicsWorldHeader)&quot; -MeshHeader &quot;$(_OpenUsdPhysicsMeshHeader)&quot; -ExtractHeader &quot;$(_OpenUsdPhysicsExtractHeader)&quot; -EvidencePath &quot;$(_OpenUsdPhysicsValidationEvidence)&quot; -Assets &quot;$(_OpenUsdPhysicsPackedAssetPaths)&quot;" />
   </Target>
 
   <Target
@@ -273,7 +274,7 @@
     Condition="'$(RuntimePackageKind)' == 'Imaging' and '$(RuntimePackageRid)' == 'osx-arm64' and '$(OpenUsdSkipMacOsMachOValidation)' != 'true'"
     BeforeTargets="GenerateNuspec"
     DependsOnTargets="ValidateOpenUsdRuntimePackageInputs">
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdMacOsValidationScript)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; -HydraLibrary &quot;$(_OpenUsdHydraLibrary)&quot; -HdSilkLibrary &quot;$(_OpenUsdHdSilkLibrary)&quot; -StormChildHeader &quot;$(_OpenUsdStormChildHeader)&quot; -EvidencePath &quot;$(_OpenUsdMacOsValidationEvidence)&quot;" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdMacOsValidationScript)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; -HydraLibrary &quot;$(_OpenUsdHydraLibrary)&quot; -HdSilkLibrary &quot;$(_OpenUsdHdSilkLibrary)&quot; -StormChildHeader &quot;$(_OpenUsdStormChildHeader)&quot; -EvidencePath &quot;$(_OpenUsdMacOsValidationEvidence)&quot;" />
   </Target>
 
   <Target
@@ -281,7 +282,7 @@
     Condition="'$(RuntimePackageKind)' == 'Imaging' and '$(RuntimePackageRid)' == 'linux-x64' and '$(OpenUsdSkipLinuxElfValidation)' != 'true'"
     BeforeTargets="GenerateNuspec"
     DependsOnTargets="ValidateOpenUsdRuntimePackageInputs">
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdLinuxValidationScript)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; -HydraLibrary &quot;$(_OpenUsdHydraLibrary)&quot; -HdSilkLibrary &quot;$(_OpenUsdHdSilkLibrary)&quot; -StormChildHeader &quot;$(_OpenUsdStormChildHeader)&quot; -EvidencePath &quot;$(_OpenUsdLinuxValidationEvidence)&quot;" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdLinuxValidationScript)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; -HydraLibrary &quot;$(_OpenUsdHydraLibrary)&quot; -HdSilkLibrary &quot;$(_OpenUsdHdSilkLibrary)&quot; -StormChildHeader &quot;$(_OpenUsdStormChildHeader)&quot; -EvidencePath &quot;$(_OpenUsdLinuxValidationEvidence)&quot;" />
   </Target>
 
   <Target
@@ -292,7 +293,7 @@
       <_OpenUsdPackedArchive>$([System.IO.Path]::GetFullPath('$(PackageOutputPath)/$(PackageId).$(PackageVersion).nupkg'))</_OpenUsdPackedArchive>
       <_OpenUsdAllowLinkPlaceholdersArg Condition="'$(OpenUsdSkipLinuxElfValidation)' == 'true'">-AllowLinkPlaceholders</_OpenUsdAllowLinkPlaceholdersArg>
     </PropertyGroup>
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdLinuxPreserveLinksScript)&quot; -PackagePath &quot;$(_OpenUsdPackedArchive)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; $(_OpenUsdAllowLinkPlaceholdersArg)" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdLinuxPreserveLinksScript)&quot; -PackagePath &quot;$(_OpenUsdPackedArchive)&quot; -StormChildLibrary &quot;$(_OpenUsdStormChildLibrary)&quot; $(_OpenUsdAllowLinkPlaceholdersArg)" />
   </Target>
 
   <Target
@@ -300,8 +301,8 @@
     Condition="'$(RuntimePackageKind)' == 'Imaging'"
     BeforeTargets="GenerateNuspec"
     DependsOnTargets="ValidateOpenUsdRuntimePackageInputs;ValidateOpenUsdLinuxNativePackage;ValidateOpenUsdMacOsNativePackage">
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdHdSilkTransformScript)&quot; -SourcePath &quot;$(_OpenUsdHdSilkSourcePlugInfo)&quot; -DestinationPath &quot;$(_OpenUsdHdSilkPackagePlugInfo)&quot; -LibraryPath &quot;$(_OpenUsdHdSilkPackageLibraryPath)&quot;" />
-    <Exec Command="pwsh -NoProfile -File &quot;$(_OpenUsdHdSilkTransformScript)&quot; -SourcePath &quot;$(_OpenUsdHdSilkSourcePlugInfo)&quot; -DestinationPath &quot;$(_OpenUsdHdSilkMergedPackagePlugInfo)&quot; -LibraryPath &quot;$(_OpenUsdHdSilkMergedPackageLibraryPath)&quot;" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdHdSilkTransformScript)&quot; -SourcePath &quot;$(_OpenUsdHdSilkSourcePlugInfo)&quot; -DestinationPath &quot;$(_OpenUsdHdSilkPackagePlugInfo)&quot; -LibraryPath &quot;$(_OpenUsdHdSilkPackageLibraryPath)&quot;" />
+    <Exec Command="&quot;$(OpenUsdPowerShellHost)&quot; -NoProfile -File &quot;$(_OpenUsdHdSilkTransformScript)&quot; -SourcePath &quot;$(_OpenUsdHdSilkSourcePlugInfo)&quot; -DestinationPath &quot;$(_OpenUsdHdSilkMergedPackagePlugInfo)&quot; -LibraryPath &quot;$(_OpenUsdHdSilkMergedPackageLibraryPath)&quot;" />
   </Target>
 
   <!--

@@ -139,6 +139,20 @@
           "evidencePlatforms": ["win-x64"]
         },
         {
+          "id": "review-source-trusted-export",
+          "nativeCapability": "OPENUSD_CAPABILITY_REVIEW_SOURCE_TRUSTED_EXPORT",
+          "description": "Exports the exact resident root image of a dirty verified review stage without writing source files. The caller owns staged publication and validation; acknowledgement then matches the published bytes to the resident root, marks it clean using save-equivalent dirtiness/timestamp state, detects a newer resident edit by backing identity/version, and restores dirty state on reconciliation failure. Generic layer export and saving unverified or non-root layers remain unsupported.",
+          "status": "implemented",
+          "evidenceTests": [
+            "native/openusd_dotnet/tests/review_authorization_probe.cpp",
+            "tests/OpenUsd.Viewer.Tests/ViewerSourceLayerPersistenceTests.cs",
+            "tests/OpenUsd.Viewer.Tests/ViewerSourceLayerPublicationTests.cs",
+            "tests/OpenUsd.Viewer.Tests/ViewerSourceRecoveryNativeTests.cs",
+            "tests/OpenUsd.Interop.Tests/NativeContractTests.cs"
+          ],
+          "evidencePlatforms": ["win-x64"]
+        },
+        {
           "id": "portable-review-document-inspection",
           "nativeCapability": "OPENUSD_CAPABILITY_PORTABLE_REVIEW_DOCUMENT_INSPECTION",
           "description": "Metadata-only source/provenance discovery from a user-selected URD1 sidecar through the existing native bounded decoder. RDI1 and deeply detached UsdReviewDocumentInfo contain recorded claims only, no importable payload or save receipt. Inspection retains checksum/type/extent/path-depth/unsupported-opinion guards using lexical paths, pinned built-in field/type rules and synchronous temporary storage, without filesystem-backed schema/plugin discovery, source/dependency/file/stage access or implicit replay. Fresh-process native probes observe all six Windows process I/O counters through inspection/release/post-return; missing/locked source and untrusted network fixtures also cover separation. Unknown metadata stays bounded typed claims; caller path policy and explicit Read/OpenForReview/Import, including plugin-defined field validation, remain required. Does not broaden Unix verified-origin, crate or other portable input profiles.",

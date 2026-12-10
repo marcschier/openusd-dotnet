@@ -27,7 +27,7 @@ public sealed class NativeContractTests
         ulong reviewSourcePublicationCapability = OpenUsdNativeContract.ReviewSourcePublicationCapability;
 
         await Assert.That(abiVersion).IsEqualTo(26U);
-        await Assert.That(requiredCapabilities).IsEqualTo(0x1FFFFFFFFFUL);
+        await Assert.That(requiredCapabilities).IsEqualTo(0x3FFFFFFFFFUL);
         await Assert.That(linearUnitsCapability).IsEqualTo(1UL << 34);
         await Assert.That(requiredCapabilities & linearUnitsCapability).IsEqualTo(linearUnitsCapability);
         await Assert.That(reviewAdoptionCapability).IsEqualTo(1UL << 35);

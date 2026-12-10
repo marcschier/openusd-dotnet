@@ -153,5 +153,8 @@ else()
 endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../openusd_dotnet/tests/layer_edit_probe.cmake")
+if(WIN32)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/../openusd_dotnet/tests/review_authorization_probe.cmake")
+endif()
 include("${CMAKE_CURRENT_SOURCE_DIR}/../openusd_dotnet/tests/review_cold_inspection_probe.cmake")
 openusd_add_cold_inspection_probe("${_openusd_test_prefix}")

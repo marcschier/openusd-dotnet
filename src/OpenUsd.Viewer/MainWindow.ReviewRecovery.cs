@@ -17,6 +17,8 @@ public sealed partial class MainWindow
     private bool _reviewRecoveryRequested;
     private ulong _reviewRecoveryRevision = ulong.MaxValue;
     private ulong _reviewRecoveryWrittenRevision = ulong.MaxValue;
+    private string? _reviewRecoverySourceFingerprint;
+    private string? _reviewRecoveryWrittenSourceFingerprint;
 
     private static string RecoveryKey(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
@@ -55,11 +57,15 @@ public sealed partial class MainWindow
         if (Volatile.Read(ref _disposed) != 0 || !editor.CanSaveReview ||
             state.State.Review is not { HasChanges: true } review ||
             _reviewRecoveryKey is null || _documentBusy || _documentEditBusy || _shutdownStarted ||
-            _reviewRecoveryRevision == review.Revision)
+            (_reviewRecoveryRevision == review.Revision &&
+                string.Equals(
+                    _reviewRecoverySourceFingerprint, editor.SourceFingerprint,
+                    StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
         _reviewRecoveryRevision = review.Revision;
+        _reviewRecoverySourceFingerprint = editor.SourceFingerprint;
         RequestReviewRecovery(editor);
     }
 
@@ -96,7 +102,10 @@ public sealed partial class MainWindow
                 }
                 ViewerDocumentObservation state = await editor.ReadDocumentAsync(stop.Token);
                 if (state.State.Review is not { HasChanges: true } review ||
-                    _reviewRecoveryWrittenRevision == review.Revision)
+                    (_reviewRecoveryWrittenRevision == review.Revision &&
+                        string.Equals(
+                            _reviewRecoveryWrittenSourceFingerprint, editor.SourceFingerprint,
+                            StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }
@@ -113,6 +122,7 @@ public sealed partial class MainWindow
                     _reviewRecoveryDocument = document;
                     _reviewRecoveryIdentity = identity;
                     _reviewRecoveryWrittenRevision = review.Revision;
+                    _reviewRecoveryWrittenSourceFingerprint = document.SourceFingerprint;
                     ViewerStartupOptions.WriteStatus("A bounded native review recovery checkpoint was updated.");
                 }
             }
@@ -153,6 +163,8 @@ public sealed partial class MainWindow
         await _reviewRecoveryTask;
         _reviewRecoveryRevision = ulong.MaxValue;
         _reviewRecoveryWrittenRevision = ulong.MaxValue;
+        _reviewRecoverySourceFingerprint = null;
+        _reviewRecoveryWrittenSourceFingerprint = null;
     }
 
     private void DisposeReviewRecovery()

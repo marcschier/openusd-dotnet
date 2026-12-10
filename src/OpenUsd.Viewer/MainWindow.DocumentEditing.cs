@@ -103,7 +103,9 @@ public sealed partial class MainWindow
             ? sourceSave.IsAllowed
                 ? "Publish the changed verified root layer. Confirmation enables source saving for this document."
                 : sourceSave.Message
-            : "Source publication requires a verified source origin.");
+            : editor is { RequiresSourceReconciliation: true }
+                ? "Reopen the document to reconcile its source before publication."
+                : "Source publication requires a verified source origin.");
         RevertReviewMenuItem.IsEnabled = ready && editor is { CanSaveReview: true, SavedReviewPath: not null } &&
             _documentObservation?.State is { Source.HasChanges: false, HasOtherLayerChanges: false };
         ToolTip.SetTip(RevertReviewMenuItem,
@@ -111,7 +113,9 @@ public sealed partial class MainWindow
             "Other source/session edits must be resolved.");
         ToolTip.SetTip(SaveReviewMenuItem, editor is { CanSaveReview: true }
             ? "Save the verified source-linked review document without writing source or dependency files."
-            : _reviewSessionOnlyReason ?? DocumentChangesWindow.SaveRestriction);
+            : editor is { RequiresSourceReconciliation: true }
+                ? "Reopen the document to reconcile its source before saving a review."
+                : _reviewSessionOnlyReason ?? DocumentChangesWindow.SaveRestriction);
         ToolTip.SetTip(SaveReviewAsMenuItem, ToolTip.GetTip(SaveReviewMenuItem));
         EditUndoMenuItem.Header = editor is { CanUndo: true }
             ? $"_Undo {editor.UndoDescription.Replace("_", "__", StringComparison.Ordinal)}" : "_Undo";
@@ -133,13 +137,16 @@ public sealed partial class MainWindow
         else if (_documentObservation is { } document)
         {
             DocumentEditStatus.Text = (document.HasChanges ? "Review: unsaved changes" : "Review: clean") +
-                (editor.CanSaveReview ? string.Empty : " (session-only)");
+                (editor.RequiresSourceReconciliation ? " (source needs reopening)" :
+                    editor.CanSaveReview ? string.Empty : " (session-only)");
             ToolTip.SetTip(DocumentEditStatus,
                 $"{DocumentEditStatus.Text}\nReview: {document.State.Review?.Identifier ?? "<not created>"}\n" +
                 $"Source: {document.State.Source.Identifier}\nSource dirty: {document.State.Source.HasChanges}\n" +
                 $"Other changed layers: {document.OtherChangedLayers.Count}\n" +
                 $"Saved document: {editor.SavedReviewPath ?? "<not saved>"}\n" +
-                (_reviewSessionOnlyReason ?? "Verified source origin; source saving remains disabled."));
+                (editor.RequiresSourceReconciliation
+                    ? "Reopen the document to reconcile its source."
+                    : _reviewSessionOnlyReason ?? "Verified source origin; source saving remains disabled."));
         }
         else
         {

@@ -83,6 +83,32 @@ public static unsafe partial class OpenUsdNativeRuntime
         }
     }
 
+    internal static byte[] ExportReviewSourcePublication(OpenUsdNativeStage stage)
+    {
+        ArgumentNullException.ThrowIfNull(stage);
+        EnsureCompatibleAbi();
+        using var lease = new SafeHandleLease(stage);
+        nint owner = 0;
+        var view = new NativeEditBufferView();
+        Span<byte> errorBytes = stackalloc byte[ErrorBufferSize];
+        errorBytes.Clear();
+        fixed (byte* errorPointer = errorBytes)
+        {
+            var error = new NativeErrorBuffer(errorPointer, (nuint)errorBytes.Length);
+            try
+            {
+                OpenUsdNativeStatus status = NativeMethods.StageReviewSourceExport(
+                    lease.Handle, out owner, ref view, ref error);
+                ThrowIfFailed(status, errorBytes, error);
+                return CopyReviewBuffer(owner, view);
+            }
+            finally
+            {
+                ReleaseReviewBuffer(owner);
+            }
+        }
+    }
+
     internal static byte[] AdoptReviewStage(OpenUsdNativeStage stage)
     {
         ArgumentNullException.ThrowIfNull(stage);

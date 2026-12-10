@@ -8,7 +8,8 @@ namespace OpenUsd.Editing;
 /// <remarks>
 /// Resolve, use and dispose layer handles inside a stage scheduler callback. Returned state, snapshots,
 /// checkpoints and results are deeply detached. Calls are synchronous and have no in-flight cancellation.
-/// Generic resident layers are state/capture-only; mutation requires native owned counted review data.
+/// Generic resident layers permit state queries and authored captures in this API, not transactions.
+/// Mutations require the current registered user-review layer and its owned counted data.
 /// </remarks>
 public static class UsdLayerEditingExtensions
 {

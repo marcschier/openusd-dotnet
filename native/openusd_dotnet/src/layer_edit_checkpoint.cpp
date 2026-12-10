@@ -244,7 +244,7 @@ struct Document
 Document CaptureDocument(const openusd_layer* layer)
 {
     auto& record = Record(layer);
-    Check(record.local && record.role == 2, "Checkpoint capture requires the local owned user-review layer.");
+    Check(IsCurrentReviewLayer(layer->stage, record), "Checkpoint capture requires the current local owned user-review layer.");
     const auto data = Resident(record.layer);
     Check(DataAccess::ConcreteType(data) == typeid(CountedData),
         "Bounded checkpoint inventory is unavailable for this imported/normalized layer; no unbounded preparation is performed.");

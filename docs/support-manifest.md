@@ -39,6 +39,7 @@ Each entry maps a C macro from native/openusd_dotnet/include/openusd_dotnet.h to
 | `portable-review-document` | Implemented | `win-x64` |
 | `review-stage-adoption` | Implemented | `win-x64` |
 | `review-source-publication` | Implemented | `win-x64` |
+| `review-source-trusted-export` | Implemented | `win-x64` |
 | `portable-review-document-inspection` | Implemented | `win-x64` |
 | `hierarchy-snapshot` | Implemented | `win-x64` |
 | `prim-property-snapshot` | Implemented | `win-x64` |
@@ -145,6 +146,13 @@ refresh. Viewer publication is Windows text-USD only: explicit per-document opt-
 source fingerprint validation, owned staging and atomic replacement precede native acknowledgement. A failed save
 attempts rollback; a failed refresh leaves the published source intact and disables review publication until reopen.
 Generic or implicit source writes and publication of other layers remain unsupported.
+
+### `review-source-trusted-export`
+
+Exports the exact resident root image of a dirty verified review stage without writing source files. The caller owns
+staged publication and validation; acknowledgement then matches the published bytes to the resident root, marks it clean
+using save-equivalent dirtiness/timestamp state, detects a newer resident edit by backing identity/version, and restores
+dirty state on reconciliation failure. Generic layer export and saving unverified or non-root layers remain unsupported.
 
 ### `portable-review-document-inspection`
 

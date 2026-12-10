@@ -17,6 +17,7 @@ set(OPENUSD_DOTNET_SOURCES
     src/hierarchy_variants.cpp
     src/image_exr.cpp
     src/layer.cpp
+    src/layer_save.cpp
     src/layer_edit.cpp
     src/layer_edit_codec.cpp
     src/layer_edit_values.cpp

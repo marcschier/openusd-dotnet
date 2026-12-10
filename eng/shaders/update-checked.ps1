@@ -6,6 +6,8 @@ param(
     [string]$Rid = 'win-x64',
     [string]$CacheRoot = (Join-Path $PSScriptRoot '.cache'),
     [string]$ToolRoot = (Join-Path $PSScriptRoot '.tools'),
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$Jobs = [Environment]::ProcessorCount,
     [switch]$Offline,
     [switch]$RefreshDownloads
 )
@@ -55,7 +57,8 @@ if ($Offline)
 & (Join-Path $PSScriptRoot 'build-toolchain.ps1') `
     -Rid $Rid `
     -CacheRoot $CacheRoot `
-    -ToolRoot $ToolRoot | Out-Null
+    -ToolRoot $ToolRoot `
+    -Jobs $Jobs | Out-Null
 & (Join-Path $PSScriptRoot 'build-shaders.ps1') `
     -Rid $Rid `
     -ToolRoot $ToolRoot `

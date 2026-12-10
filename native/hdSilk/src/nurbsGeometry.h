@@ -13,6 +13,7 @@ namespace HdSilkNurbs
 
 constexpr size_t SamplesPerKnotSpan = 8;
 constexpr size_t MaxTessellatedPoints = 1u << 20;
+constexpr size_t MaxTrimSegments = 1u << 20;
 constexpr size_t MaxEvaluationWork = 64u * 1024u * 1024u;
 // Each list carries up to three components of retained vertex attributes.
 constexpr size_t MaxAttributeLists = 16;
@@ -63,7 +64,13 @@ struct PatchInput
     Range vRange;
     bool hasURange = false;
     bool hasVRange = false;
-    bool hasTrimData = false;
+    std::vector<int32_t> trimCounts;
+    std::vector<int32_t> trimOrders;
+    std::vector<int32_t> trimVertexCounts;
+    std::vector<double> trimKnots;
+    std::vector<Range> trimRanges;
+    // Homogeneous (u, v, w) control points in the patch parameter domain.
+    std::vector<Point> trimPoints;
     bool leftHanded = false;
     std::vector<std::vector<Point>> attributes;
 };
@@ -77,9 +84,9 @@ struct PatchOutput
     std::vector<std::vector<Point>> attributes;
 };
 
-// Output sizes derived only from counts, orders, knots, and ranges. Points,
-// weights, and attribute values are not read. Elements are curve segments
-// or patch quads; runs are emitted curve polylines.
+// Untrimmed output sizes depend on counts, orders, knots, and ranges. Trimmed
+// patch planning also evaluates trim control points to derive clipped topology.
+// Elements are curve segments or patch faces; runs are emitted curve polylines.
 struct GeometryPlan
 {
     size_t points = 0;

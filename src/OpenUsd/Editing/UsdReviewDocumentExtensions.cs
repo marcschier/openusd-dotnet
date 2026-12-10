@@ -26,6 +26,12 @@ public static class UsdReviewDocumentExtensions
         OpenUsdNativeRuntime.AcknowledgeReviewSourcePublication(stage.Native);
     }
 
+    internal static byte[] ExportReviewSourcePublication(this UsdStage stage)
+    {
+        ArgumentNullException.ThrowIfNull(stage);
+        return OpenUsdNativeRuntime.ExportReviewSourcePublication(stage.Native);
+    }
+
     /// <summary>Adopts compatible authored session opinions into a source-anchored review layer.</summary>
     /// <remarks>
     /// The source must be an exact filesystem-backed text-USD image. Conflicting or nonportable opinions

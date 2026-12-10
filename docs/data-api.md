@@ -1412,10 +1412,15 @@ It never restores a whole layer over unrelated edits.
 
 `GetEditingState` reports process-local logical identity/generation, revision, role, real/resolved
 paths, asset anchor, permissions, and both logical editing dirtiness and native dirtiness.
-Native edit permission alone does not imply that an imported layer supports bounded writes:
-generic resident root/local layers are capture-only. Transactions/checkpoints require the
-project-owned counted review store, whose inventory admits spec/field changes before allocation.
-`CanAttemptAuthoredEdits` is an initial role/locality/permission gate; native admission is authoritative.
+Native edit permission or counted storage alone does not authorize bounded writes. This editing API
+supports state queries and authored captures for the source root, local sublayers, session container,
+and simulation layer. With a current target and valid input, `CompareAndApply` and
+`CompareAndRestore` return `NotEditable` for those layers. Other stage and layer authoring APIs have
+separate rules.
+Transactions and checkpoints require the current registered user-review layer and its project-owned
+counted store, whose inventory admits spec and field changes before allocation.
+`CanAttemptAuthoredEdits` checks role, locality, and permission; native admission also checks the
+registered layer identity, backing, and content budgets.
 
 Review persistence is separate from per-edit undo. `CaptureCheckpoint` captures only admitted
 review opinions without flattening. `checkpoint.ExportBytes(destination)` produces bounded native
@@ -1489,6 +1494,13 @@ different disk image are not retrospective proof. Unknown cached, divergent, dir
 or changed sources require explicit reconciliation; shared layers are never flushed or reloaded
 to hide that condition. Existing ordinary `Open`/render support is unchanged, including crate.
 Unverified legacy sessions keep their work and cannot silently acquire a portable binding.
+
+For guarded source publication, `openusd_stage_review_source_export` serializes the exact resident
+root into a native-owned buffer with the 16 MiB review source limit. It returns text-USD bytes without
+opening, truncating, or replacing a path. The caller writes those bytes to an owned staging file,
+checks its identity and SHA-256, and acknowledges publication separately. This separation prevents
+a second OpenUSD save from changing bytes after the filesystem transaction while keeping source
+ownership and write policy in the caller.
 
 The original source stays the actual stage root, preserving its root metadata, sublayers,
 references, payloads and authored variants. Review opinions are kept in a separate, genuinely
@@ -1601,7 +1613,7 @@ CI fails if either generated mirror is stale.
 Data ABI v15 preserves every v14 export and capability and adds explicit `color3f[]`,
 `bool[]`, `token[]`, and `string[]` attribute array accessors through
 `OPENUSD_CAPABILITY_ATTRIBUTE_ARRAYS_V2` (`0x20000`). Managed startup now requires Data ABI v26
-and the `0x1FFFFFFFFF` capability mask.
+and the `0x3FFFFFFFFF` capability mask.
 
 The additive `OPENUSD_CAPABILITY_BOUNDED_STAGE_INSPECTION` capability (`0x40000`)
 adds allocation-free prim-count and total-path-byte preflight before packed path

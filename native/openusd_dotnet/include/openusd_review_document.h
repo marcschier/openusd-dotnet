@@ -34,6 +34,12 @@ OPENUSD_DOTNET_API openusd_status openusd_stage_review_source_binding(
     const openusd_stage* stage, openusd_edit_buffer** owner,
     openusd_edit_buffer_view* view, openusd_error_buffer* error);
 
+// Exports the exact resident root as bounded USDA bytes without writing a file.
+// The stage must still have its verified source identity and dependencies.
+OPENUSD_DOTNET_API openusd_status openusd_stage_review_source_export(
+    const openusd_stage* stage, openusd_edit_buffer** owner,
+    openusd_edit_buffer_view* view, openusd_error_buffer* error);
+
 // Acknowledges an explicitly published root-layer replacement and refreshes
 // the verified source/dependency baseline only when the resident root matches it.
 OPENUSD_DOTNET_API openusd_status openusd_stage_review_source_acknowledge_publication(

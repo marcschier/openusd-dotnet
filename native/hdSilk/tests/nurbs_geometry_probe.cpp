@@ -2,6 +2,7 @@
 
 #include "nurbsGeometry.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -178,6 +179,1273 @@ int Fail(const std::string& message)
 {
     std::cerr << message << "\n";
     return 1;
+}
+
+HdSilkNurbs::PatchInput MakePlanarTrimPatch()
+{
+    HdSilkNurbs::PatchInput patch;
+    patch.points = {
+        {0.0, 0.0, 0.0}, {0.0, 1.0, 0.0},
+        {1.0, 0.0, 0.0}, {1.0, 1.0, 0.0}};
+    patch.uVertexCount = 2;
+    patch.vVertexCount = 2;
+    patch.uOrder = 2;
+    patch.vOrder = 2;
+    patch.uKnots = {0.0, 0.0, 1.0, 1.0};
+    patch.vKnots = {0.0, 0.0, 1.0, 1.0};
+    return patch;
+}
+
+void AppendPolygonTrimLoop(
+    HdSilkNurbs::PatchInput* patch,
+    const std::vector<HdSilkNurbs::Point>& vertices,
+    const std::vector<double>& vertexWeights = {})
+{
+    patch->trimCounts.push_back(static_cast<int32_t>(vertices.size()));
+    for (std::size_t curve = 0; curve < vertices.size(); ++curve)
+    {
+        const std::size_t next = (curve + 1) % vertices.size();
+        const double firstWeight = vertexWeights.empty() ? 1.0 : vertexWeights[curve];
+        const double secondWeight = vertexWeights.empty() ? 1.0 : vertexWeights[next];
+        patch->trimOrders.push_back(2);
+        patch->trimVertexCounts.push_back(2);
+        patch->trimKnots.insert(
+            patch->trimKnots.end(), {0.0, 0.0, 1.0, 1.0});
+        patch->trimRanges.push_back({0.0, 1.0});
+        patch->trimPoints.push_back({
+            vertices[curve].x * firstWeight,
+            vertices[curve].y * firstWeight,
+            firstWeight});
+        patch->trimPoints.push_back({
+            vertices[next].x * secondWeight,
+            vertices[next].y * secondWeight,
+            secondWeight});
+    }
+}
+
+void AppendSquareTrimLoop(
+    HdSilkNurbs::PatchInput* patch,
+    double minimum,
+    double maximum,
+    bool counterClockwise,
+    const std::vector<double>& vertexWeights = {})
+{
+    const std::vector<HdSilkNurbs::Point> vertices = counterClockwise
+        ? std::vector<HdSilkNurbs::Point>{
+              {minimum, minimum, 0.0}, {maximum, minimum, 0.0},
+              {maximum, maximum, 0.0}, {minimum, maximum, 0.0}}
+        : std::vector<HdSilkNurbs::Point>{
+              {minimum, minimum, 0.0}, {minimum, maximum, 0.0},
+              {maximum, maximum, 0.0}, {maximum, minimum, 0.0}};
+    AppendPolygonTrimLoop(patch, vertices, vertexWeights);
+}
+
+bool HasValidPatchTopology(const HdSilkNurbs::PatchOutput& output)
+{
+    if (output.points.empty() || output.normals.size() != output.points.size() ||
+        output.faceVertexCounts.empty())
+    {
+        return false;
+    }
+
+    std::size_t indexOffset = 0;
+    for (int32_t faceVertexCount : output.faceVertexCounts)
+    {
+        if (faceVertexCount < 3 ||
+            static_cast<std::size_t>(faceVertexCount) >
+                output.faceVertexIndices.size() - indexOffset)
+        {
+            return false;
+        }
+        for (int32_t vertex = 0; vertex < faceVertexCount; ++vertex)
+        {
+            const int32_t index =
+                output.faceVertexIndices[indexOffset + static_cast<std::size_t>(vertex)];
+            if (index < 0 || static_cast<std::size_t>(index) >= output.points.size())
+            {
+                return false;
+            }
+        }
+        indexOffset += static_cast<std::size_t>(faceVertexCount);
+    }
+    return indexOffset == output.faceVertexIndices.size();
+}
+
+double PlanarFaceArea(const HdSilkNurbs::PatchOutput& output)
+{
+    double area = 0.0;
+    std::size_t indexOffset = 0;
+    for (int32_t faceVertexCount : output.faceVertexCounts)
+    {
+        double twiceSignedArea = 0.0;
+        for (int32_t vertex = 0; vertex < faceVertexCount; ++vertex)
+        {
+            const HdSilkNurbs::Point& current = output.points[
+                static_cast<std::size_t>(
+                    output.faceVertexIndices[indexOffset +
+                        static_cast<std::size_t>(vertex)])];
+            const HdSilkNurbs::Point& next = output.points[
+                static_cast<std::size_t>(
+                    output.faceVertexIndices[indexOffset +
+                        static_cast<std::size_t>((vertex + 1) % faceVertexCount)])];
+            twiceSignedArea += current.x * next.y - next.x * current.y;
+        }
+        area += std::abs(twiceSignedArea) * 0.5;
+        indexOffset += static_cast<std::size_t>(faceVertexCount);
+    }
+    return area;
+}
+
+bool PatchOutputCoversPoint(
+    const HdSilkNurbs::PatchOutput& output,
+    double x,
+    double y)
+{
+    std::size_t indexOffset = 0;
+    for (int32_t faceVertexCount : output.faceVertexCounts)
+    {
+        bool inside = false;
+        for (int32_t vertex = 0, previous = faceVertexCount - 1;
+             vertex < faceVertexCount;
+             previous = vertex++)
+        {
+            const HdSilkNurbs::Point& current = output.points[
+                static_cast<std::size_t>(
+                    output.faceVertexIndices[indexOffset +
+                        static_cast<std::size_t>(vertex)])];
+            const HdSilkNurbs::Point& prior = output.points[
+                static_cast<std::size_t>(
+                    output.faceVertexIndices[indexOffset +
+                        static_cast<std::size_t>(previous)])];
+            if ((current.y > y) != (prior.y > y) &&
+                x < (prior.x - current.x) * (y - current.y) /
+                        (prior.y - current.y) +
+                    current.x)
+            {
+                inside = !inside;
+            }
+        }
+        if (inside)
+        {
+            return true;
+        }
+        indexOffset += static_cast<std::size_t>(faceVertexCount);
+    }
+    return false;
+}
+
+bool RejectsTrimWithoutPublishing(
+    const std::string& caseName,
+    const HdSilkNurbs::PatchInput& patch,
+    bool requirePlanRejection = true)
+{
+    HdSilkNurbs::PatchOutput output;
+    output.points = {{9.0, 8.0, 7.0}};
+    output.normals = {{6.0, 5.0, 4.0}};
+    output.faceVertexCounts = {3};
+    output.faceVertexIndices = {0, 0, 0};
+    output.attributes = {{{3.0, 2.0, 1.0}}};
+
+    std::string error;
+    if (HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        error.empty() || !output.points.empty() || !output.normals.empty() ||
+        !output.faceVertexCounts.empty() || !output.faceVertexIndices.empty() ||
+        !output.attributes.empty())
+    {
+        Fail("Malformed trim case was accepted or retained output: " + caseName);
+        return false;
+    }
+
+    if (requirePlanRejection)
+    {
+        HdSilkNurbs::GeometryPlan plan{12, 9, 3};
+        error.clear();
+        if (HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+            error.empty() || plan.points != 0 || plan.elements != 0 || plan.runs != 0)
+        {
+            Fail("Malformed trim case was admitted by planning or retained a plan: " + caseName);
+            return false;
+        }
+    }
+    return true;
+}
+
+int VerifyUntrimmedPatchControl()
+{
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(MakePlanarTrimPatch(), &output, &error) ||
+        output.points.size() != 81 || output.faceVertexCounts.size() != 64 ||
+        !HasValidPatchTopology(output) ||
+        !Near(PlanarFaceArea(output), 1.0) ||
+        !NearPoint(output.points[40], {0.5, 0.5, 0.0}))
+    {
+        return Fail("An untrimmed planar patch did not retain the full unit-square surface.");
+    }
+    return 0;
+}
+
+int VerifyValidTrimClipsPlanarPatch()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&patch, 0.25, 0.75, true);
+
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(patch, &output, &error))
+    {
+        return Fail("A valid square trim was refused: " + error);
+    }
+    if (!HasValidPatchTopology(output) || !Near(PlanarFaceArea(output), 0.25))
+    {
+        return Fail("A valid square trim did not emit valid topology with the expected retained area.");
+    }
+    for (std::size_t face = 0, indexOffset = 0;
+         face < output.faceVertexCounts.size();
+         indexOffset += static_cast<std::size_t>(output.faceVertexCounts[face]), ++face)
+    {
+        for (int32_t vertex = 0; vertex < output.faceVertexCounts[face]; ++vertex)
+        {
+            const HdSilkNurbs::Point& point = output.points[
+                static_cast<std::size_t>(
+                    output.faceVertexIndices[indexOffset +
+                        static_cast<std::size_t>(vertex)])];
+            if (point.x < 0.25 - 1e-6 || point.x > 0.75 + 1e-6 ||
+                point.y < 0.25 - 1e-6 || point.y > 0.75 + 1e-6)
+            {
+                return Fail("A trimmed face referenced a point outside the retained square.");
+            }
+        }
+    }
+    return 0;
+}
+
+int VerifyHoleIslandNestingAndDirectedOrientation()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&patch, 0.125, 0.875, true);
+    AppendSquareTrimLoop(&patch, 0.25, 0.75, false);
+    AppendSquareTrimLoop(&patch, 0.375, 0.625, true);
+
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(patch, &output, &error))
+    {
+        return Fail("Nested CCW/CW/CCW shell, hole, and island loops were refused: " + error);
+    }
+    if (!HasValidPatchTopology(output) || !Near(PlanarFaceArea(output), 0.375) ||
+        patch.trimCounts != std::vector<int32_t>{4, 4, 4} ||
+        patch.trimOrders.size() != 12 ||
+        patch.trimVertexCounts.size() != 12 ||
+        patch.trimKnots.size() != 48 ||
+        patch.trimRanges.size() != 12 ||
+        patch.trimPoints.size() != 24 ||
+        !PatchOutputCoversPoint(output, 0.1875, 0.5) ||
+        PatchOutputCoversPoint(output, 0.3125, 0.5) ||
+        !PatchOutputCoversPoint(output, 0.4375, 0.5))
+    {
+        return Fail("Nested trim loops did not produce the expected even-odd shell, hole, and island.");
+    }
+
+    HdSilkNurbs::PatchInput leftHandedPatch = patch;
+    leftHandedPatch.leftHanded = true;
+    HdSilkNurbs::PatchOutput leftHandedOutput;
+    if (!HdSilkNurbs::EvaluatePatch(leftHandedPatch, &leftHandedOutput, &error) ||
+        !HasValidPatchTopology(leftHandedOutput) ||
+        !Near(PlanarFaceArea(leftHandedOutput), 0.375) ||
+        leftHandedOutput.faceVertexCounts != output.faceVertexCounts ||
+        leftHandedOutput.faceVertexIndices != output.faceVertexIndices ||
+        !PatchOutputCoversPoint(leftHandedOutput, 0.1875, 0.5) ||
+        PatchOutputCoversPoint(leftHandedOutput, 0.3125, 0.5) ||
+        !PatchOutputCoversPoint(leftHandedOutput, 0.4375, 0.5))
+    {
+        return Fail("Surface handedness changed the parameter-space trim-loop orientation or nesting.");
+    }
+    for (std::size_t index = 0; index < output.points.size(); ++index)
+    {
+        if (!NearPoint(leftHandedOutput.points[index], output.points[index]) ||
+            !NearPoint(leftHandedOutput.normals[index],
+                {-output.normals[index].x, -output.normals[index].y,
+                    -output.normals[index].z}))
+        {
+            return Fail("Surface handedness changed trim positions or failed to reverse surface normals.");
+        }
+    }
+    return 0;
+}
+
+int VerifyCloselyNestedTrimLoops()
+{
+    constexpr double gap = 1.0e-7;
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&patch, 0.0, 1.0, true);
+    AppendSquareTrimLoop(&patch, gap, 1.0 - gap, false);
+
+    HdSilkNurbs::GeometryPlan plan;
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+        !HdSilkNurbs::EvaluatePatch(patch, &output, &error))
+    {
+        return Fail("Closely nested trim loops were refused: " + error);
+    }
+
+    const double innerWidth = 1.0 - 2.0 * gap;
+    const double expectedArea = 1.0 - innerWidth * innerWidth;
+    if (!HasValidPatchTopology(output) ||
+        plan.points != output.points.size() ||
+        plan.elements != output.faceVertexCounts.size() ||
+        std::abs(PlanarFaceArea(output) - expectedArea) > 1.0e-10 ||
+        !PatchOutputCoversPoint(output, 0.4375, gap * 0.5) ||
+        PatchOutputCoversPoint(output, 0.4375, 0.5))
+    {
+        return Fail("Closely nested trim loops did not retain the narrow outer region.");
+    }
+    return 0;
+}
+
+int VerifyTranslatedTrimParameterDomain()
+{
+    constexpr double offset = 1.0e9;
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    patch.uKnots = {offset, offset, offset + 1.0, offset + 1.0};
+    patch.vKnots = {offset, offset, offset + 1.0, offset + 1.0};
+    AppendSquareTrimLoop(&patch, offset + 0.25, offset + 0.75, true);
+
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        !HasValidPatchTopology(output) ||
+        !Near(PlanarFaceArea(output), 0.25) ||
+        !PatchOutputCoversPoint(output, 0.4375, 0.5) ||
+        PatchOutputCoversPoint(output, 0.125, 0.5))
+    {
+        return Fail("A translated trim parameter domain changed the retained region: " + error);
+    }
+    return 0;
+}
+
+int VerifyAdjacentScanlineParameters()
+{
+    constexpr double offset = 1.0e9;
+    double low = offset + 0.5;
+    for (int caseIndex = 0; caseIndex < 2; ++caseIndex)
+    {
+        const double high =
+            std::nextafter(low, std::numeric_limits<double>::infinity());
+        const double middle = low + (high - low) * 0.5;
+        if (middle != (caseIndex == 0 ? low : high))
+        {
+            return Fail("The adjacent scanline fixture did not round to the expected endpoint.");
+        }
+
+        HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+        patch.vKnots = {offset, offset, offset + 1.0, offset + 1.0};
+        AppendPolygonTrimLoop(&patch, {
+            {0.125, offset + 0.125, 0.0},
+            {0.875, offset + 0.125, 0.0},
+            {0.875, low, 0.0},
+            {0.5, high, 0.0},
+            {0.5, offset + 0.875, 0.0},
+            {0.125, offset + 0.875, 0.0}});
+
+        HdSilkNurbs::GeometryPlan plan;
+        HdSilkNurbs::PatchOutput output;
+        std::string error;
+        const double worldMiddle = low - offset + (high - low) * 0.5;
+        if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+            !HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+            !HasValidPatchTopology(output) ||
+            plan.points != output.points.size() ||
+            plan.elements != output.faceVertexCounts.size() ||
+            !Near(PlanarFaceArea(output), 0.421875) ||
+            !PatchOutputCoversPoint(output, 0.3125, worldMiddle) ||
+            PatchOutputCoversPoint(output, 0.85, worldMiddle))
+        {
+            return Fail("Adjacent scanline parameters lost or changed the retained region: " + error);
+        }
+        low = high;
+    }
+
+    low = offset + 0.5;
+    const double high = std::nextafter(low, std::numeric_limits<double>::infinity());
+    HdSilkNurbs::PatchInput unresolved = MakePlanarTrimPatch();
+    unresolved.vKnots = {offset, offset, offset + 1.0, offset + 1.0};
+    AppendPolygonTrimLoop(&unresolved, {
+        {0.125, offset + 0.125, 0.0},
+        {0.875, offset + 0.125, 0.0},
+        {0.875, low, 0.0},
+        {0.25, high, 0.0},
+        {0.25, offset + 0.875, 0.0},
+        {0.125, offset + 0.875, 0.0}});
+
+    HdSilkNurbs::GeometryPlan plan{12, 9, 3};
+    std::string error;
+    if (HdSilkNurbs::PlanPatch(unresolved, 0, &plan, &error) ||
+        error != "NURBS trim tessellation cannot resolve a U sample crossing between adjacent scanlines." ||
+        plan.points != 0 || plan.elements != 0 || plan.runs != 0 ||
+        !RejectsTrimWithoutPublishing("unrepresentable trim/sample crossing", unresolved))
+    {
+        return Fail("An unrepresentable trim/sample crossing was accepted or retained output: " + error);
+    }
+
+    HdSilkNurbs::PatchInput recovered = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&recovered, 0.25, 0.75, true);
+    HdSilkNurbs::PatchOutput output;
+    if (!HdSilkNurbs::EvaluatePatch(recovered, &output, &error) ||
+        !HasValidPatchTopology(output) || !Near(PlanarFaceArea(output), 0.25))
+    {
+        return Fail("Trim evaluation did not recover after an unrepresentable sample crossing: " + error);
+    }
+    return 0;
+}
+
+int VerifyIndependentParameterScales()
+{
+    const double uWidths[] = {1.0e9, 1.0e-4};
+    const double vWidths[] = {1.0e-4, 1.0e9};
+    for (std::size_t caseIndex = 0; caseIndex < 2; ++caseIndex)
+    {
+        const double uWidth = uWidths[caseIndex];
+        const double vWidth = vWidths[caseIndex];
+        HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+        patch.uKnots = {0.0, 0.0, uWidth, uWidth};
+        patch.vKnots = {0.0, 0.0, vWidth, vWidth};
+
+        HdSilkNurbs::PatchOutput untrimmed;
+        std::string error;
+        if (!HdSilkNurbs::EvaluatePatch(patch, &untrimmed, &error) ||
+            !HasValidPatchTopology(untrimmed) ||
+            !Near(PlanarFaceArea(untrimmed), 1.0) ||
+            !std::all_of(
+                untrimmed.normals.begin(), untrimmed.normals.end(),
+                [](const HdSilkNurbs::Point& normal) {
+                    return NearPoint(normal, {0.0, 0.0, 1.0});
+                }))
+        {
+            return Fail("Independent U/V parameter scales changed the untrimmed surface: " + error);
+        }
+
+        AppendPolygonTrimLoop(&patch, {
+            {0.25 * uWidth, 0.25 * vWidth, 0.0},
+            {0.75 * uWidth, 0.25 * vWidth, 0.0},
+            {0.75 * uWidth, 0.75 * vWidth, 0.0},
+            {0.25 * uWidth, 0.75 * vWidth, 0.0}});
+        AppendPolygonTrimLoop(&patch, {
+            {0.375 * uWidth, 0.375 * vWidth, 0.0},
+            {0.375 * uWidth, 0.625 * vWidth, 0.0},
+            {0.625 * uWidth, 0.625 * vWidth, 0.0},
+            {0.625 * uWidth, 0.375 * vWidth, 0.0}});
+
+        HdSilkNurbs::GeometryPlan plan;
+        HdSilkNurbs::PatchOutput trimmed;
+        if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+            !HdSilkNurbs::EvaluatePatch(patch, &trimmed, &error) ||
+            !HasValidPatchTopology(trimmed) ||
+            plan.points != trimmed.points.size() ||
+            plan.elements != trimmed.faceVertexCounts.size() ||
+            !Near(PlanarFaceArea(trimmed), 0.1875) ||
+            !PatchOutputCoversPoint(trimmed, 0.30, 0.47) ||
+            PatchOutputCoversPoint(trimmed, 0.50, 0.47) ||
+            PatchOutputCoversPoint(trimmed, 0.125, 0.47) ||
+            !std::all_of(
+                trimmed.normals.begin(), trimmed.normals.end(),
+                [](const HdSilkNurbs::Point& normal) {
+                    return NearPoint(normal, {0.0, 0.0, 1.0});
+                }))
+        {
+            return Fail("Independent U/V parameter scales changed trim topology or normals: " + error);
+        }
+
+        HdSilkNurbs::PatchInput crossing = MakePlanarTrimPatch();
+        crossing.uKnots = patch.uKnots;
+        crossing.vKnots = patch.vKnots;
+        AppendPolygonTrimLoop(&crossing, {
+            {0.20 * uWidth, 0.20 * vWidth, 0.0},
+            {0.80 * uWidth, 0.80 * vWidth, 0.0},
+            {0.20 * uWidth, 0.80 * vWidth, 0.0},
+            {0.70 * uWidth, 0.20 * vWidth, 0.0}});
+        if (!RejectsTrimWithoutPublishing("rescaled self-intersecting trim", crossing))
+        {
+            return 1;
+        }
+    }
+
+    HdSilkNurbs::PatchInput clipped = MakePlanarTrimPatch();
+    clipped.hasURange = true;
+    clipped.uRange = {0.0, 1.0e-13};
+    HdSilkNurbs::PatchOutput clippedOutput;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(clipped, &clippedOutput, &error) ||
+        !HasValidPatchTopology(clippedOutput) ||
+        std::abs(clippedOutput.points.back().x - 1.0e-13) > 1.0e-25 ||
+        !std::all_of(
+            clippedOutput.normals.begin(), clippedOutput.normals.end(),
+            [](const HdSilkNurbs::Point& normal) {
+                return NearPoint(normal, {0.0, 0.0, 1.0});
+            }))
+    {
+        return Fail("A narrow authored range changed a regular patch normal: " + error);
+    }
+
+    HdSilkNurbs::PatchInput extreme = MakePlanarTrimPatch();
+    const double maximum = std::numeric_limits<double>::max();
+    extreme.uKnots = {-maximum, -maximum, maximum, maximum};
+    HdSilkNurbs::GeometryPlan plan{12, 9, 3};
+    HdSilkNurbs::PatchOutput output;
+    output.points = {{1.0, 2.0, 3.0}};
+    error.clear();
+    if (HdSilkNurbs::PlanPatch(extreme, 0, &plan, &error) ||
+        error != "NURBS parameter range exceeds finite numeric limits." ||
+        plan.points != 0 || plan.elements != 0 || plan.runs != 0 ||
+        HdSilkNurbs::EvaluatePatch(extreme, &output, &error) ||
+        !output.points.empty())
+    {
+        return Fail("A non-finite parameter span was not rejected before publication.");
+    }
+    return 0;
+}
+
+int VerifySmallNonCancellingPatchNormals()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    patch.points = {
+        {0.0, 0.0, 0.0}, {1.0, 1.0e-13, 0.0},
+        {1.0, 0.0, 0.0}, {2.0, 1.0e-13, 0.0}};
+    const HdSilkNurbs::PatchInput narrowPatch = patch;
+    HdSilkNurbs::PatchOutput output;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        output.normals.size() != 81 ||
+        !std::all_of(output.normals.begin(), output.normals.end(), [](const auto& normal) {
+            return IsFinite(normal) && NearPoint(normal, {0.0, 0.0, 1.0});
+        }))
+    {
+        return Fail("A non-cancelling narrow patch did not retain its normal: " + error);
+    }
+
+    patch.points = {
+        {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0},
+        {1.0, 0.0, 0.0}, {3.0, 0.0, 0.0}};
+    if (HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        error.find("NURBS patch normal is undefined") == std::string::npos ||
+        !output.points.empty() || !output.normals.empty() ||
+        !output.faceVertexCounts.empty() || !output.faceVertexIndices.empty())
+    {
+        return Fail("Parallel nonzero patch tangents were not refused without output.");
+    }
+
+    const double perturbation = 4.0 * std::numeric_limits<double>::epsilon();
+    patch.points = {
+        {0.0, 0.0, 0.0}, {1.0 + perturbation, 1.0, 1.0e-200},
+        {1.0, 1.0, 0.0}, {2.0 + perturbation, 2.0, 1.0e-200}};
+    if (HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        error.find("NURBS patch normal is undefined") == std::string::npos ||
+        !output.points.empty() || !output.normals.empty() ||
+        !output.faceVertexCounts.empty() || !output.faceVertexIndices.empty())
+    {
+        return Fail("A cancellation-dominated patch normal was not refused without output.");
+    }
+
+    if (!HdSilkNurbs::EvaluatePatch(narrowPatch, &output, &error) ||
+        output.normals.size() != 81 ||
+        !std::all_of(output.normals.begin(), output.normals.end(), [](const auto& normal) {
+            return IsFinite(normal) && NearPoint(normal, {0.0, 0.0, 1.0});
+        }))
+    {
+        return Fail("A narrow patch could not recover after an undefined normal: " + error);
+    }
+    return 0;
+}
+
+int VerifyTrimmedSmallVTopology()
+{
+    HdSilkNurbs::PatchInput reference = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&reference, 0.25, 0.75, true);
+    HdSilkNurbs::PatchInput scaled = reference;
+    constexpr double width = 1.0e-200;
+    scaled.vKnots = {0.0, 0.0, width, width};
+    for (HdSilkNurbs::Point& point : scaled.trimPoints)
+    {
+        point.y *= width;
+    }
+
+    HdSilkNurbs::PatchOutput expected;
+    HdSilkNurbs::PatchOutput actual;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(reference, &expected, &error) ||
+        !HdSilkNurbs::EvaluatePatch(scaled, &actual, &error))
+    {
+        return Fail("Trimmed patch evaluation failed: " + error);
+    }
+    if (!HasValidPatchTopology(expected) || !HasValidPatchTopology(actual) ||
+        expected.points.size() != 45 || expected.faceVertexCounts.size() != 32 ||
+        actual.points.size() != expected.points.size() ||
+        actual.faceVertexCounts != expected.faceVertexCounts ||
+        actual.faceVertexIndices != expected.faceVertexIndices ||
+        !Near(PlanarFaceArea(expected), 0.25) ||
+        !Near(PlanarFaceArea(actual), 0.25) ||
+        !PatchOutputCoversPoint(actual, 0.3, 0.47) ||
+        PatchOutputCoversPoint(actual, 0.125, 0.47))
+    {
+        return Fail("Scaling only the trimmed patch V domain changed its topology: actual points=" +
+            std::to_string(actual.points.size()) + ", reference points=" +
+            std::to_string(expected.points.size()) + ", actual faces=" +
+            std::to_string(actual.faceVertexCounts.size()) + ", reference faces=" +
+            std::to_string(expected.faceVertexCounts.size()));
+    }
+    for (std::size_t index = 0; index < actual.points.size(); ++index)
+    {
+        if (!NearPoint(actual.points[index], expected.points[index]) ||
+            !NearPoint(actual.normals[index], expected.normals[index]))
+        {
+            return Fail("Scaling the trimmed patch V domain changed its points or normals.");
+        }
+    }
+    return 0;
+}
+
+int VerifySlantedTrimScales()
+{
+    struct WidthCase
+    {
+        const char* name;
+        double width;
+    };
+    const WidthCase cases[] = {
+        {"unit", 1.0}, {"decimal", 0.3}, {"small", 1.0e-200}, {"large", 1.0e100}};
+    for (const WidthCase& test : cases)
+    {
+        HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+        patch.vKnots = {0.0, 0.0, test.width, test.width};
+        AppendPolygonTrimLoop(&patch, {
+            {0.5, 0.125 * test.width, 0.0},
+            {0.875, 0.5 * test.width, 0.0},
+            {0.5, 0.875 * test.width, 0.0},
+            {0.125, 0.5 * test.width, 0.0}});
+
+        HdSilkNurbs::GeometryPlan plan;
+        HdSilkNurbs::PatchOutput output;
+        std::string error;
+        if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+            !HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+            !HasValidPatchTopology(output) ||
+            plan.points != output.points.size() ||
+            plan.elements != output.faceVertexCounts.size() ||
+            !Near(PlanarFaceArea(output), 0.28125) ||
+            !PatchOutputCoversPoint(output, 0.5, 0.47) ||
+            PatchOutputCoversPoint(output, 0.125, 0.125) ||
+            !std::all_of(output.normals.begin(), output.normals.end(), [](const auto& normal) {
+                return NearPoint(normal, {0.0, 0.0, 1.0});
+            }))
+        {
+            return Fail(std::string("Slanted trim changed at ") + test.name + " V scale: " + error);
+        }
+    }
+    return 0;
+}
+
+int VerifyRestrictedLinearTrimScales()
+{
+    HdSilkNurbs::PatchInput reference = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&reference, 0.25, 0.75, true);
+    HdSilkNurbs::PatchOutput expected;
+    std::string error;
+    if (!HdSilkNurbs::EvaluatePatch(reference, &expected, &error))
+    {
+        return Fail("The reference square trim could not be evaluated: " + error);
+    }
+
+    struct WidthCase
+    {
+        const char* name;
+        double width;
+    };
+    const WidthCase cases[] = {
+        {"unit", 1.0}, {"decimal", 0.3}, {"small", 1.0e-200}, {"large", 1.0e100}};
+    for (const WidthCase& test : cases)
+    {
+        HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+        patch.vKnots = {0.0, 0.0, test.width, test.width};
+        AppendSquareTrimLoop(&patch, 0.25, 0.75, true);
+        patch.trimRanges.assign(4, {0.25, 0.75});
+        patch.trimPoints = {
+            {0.0, 0.25 * test.width, 1.0}, {1.0, 0.25 * test.width, 1.0},
+            {0.75, 0.0, 1.0}, {0.75, test.width, 1.0},
+            {1.0, 0.75 * test.width, 1.0}, {0.0, 0.75 * test.width, 1.0},
+            {0.25, test.width, 1.0}, {0.25, 0.0, 1.0}};
+
+        HdSilkNurbs::GeometryPlan plan;
+        HdSilkNurbs::PatchOutput output;
+        error.clear();
+        if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+            !HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+            !HasValidPatchTopology(output) ||
+            plan.points != output.points.size() ||
+            plan.elements != output.faceVertexCounts.size() ||
+            output.points.size() != expected.points.size() ||
+            output.faceVertexCounts != expected.faceVertexCounts ||
+            output.faceVertexIndices != expected.faceVertexIndices ||
+            !Near(PlanarFaceArea(output), 0.25))
+        {
+            return Fail(std::string("Restricted linear trim changed at ") + test.name +
+                " V scale: " + error);
+        }
+        for (std::size_t index = 0; index < output.points.size(); ++index)
+        {
+            if (!NearPoint(output.points[index], expected.points[index]) ||
+                !NearPoint(output.normals[index], expected.normals[index]))
+            {
+                return Fail(std::string("Restricted linear trim changed values at ") +
+                    test.name + " V scale.");
+            }
+        }
+    }
+    return 0;
+}
+
+int VerifyExtremeParameterDerivatives(const char* selectedCase = nullptr)
+{
+    struct ScaleCase
+    {
+        const char* name;
+        double uWidth;
+        double vWidth;
+        double gain;
+        double uRangeFraction;
+        bool trimmed;
+        bool rational;
+    };
+    const ScaleCase cases[] = {
+        {"asymmetric-scales", 1.0e300, 1.0e-300, 1.0e9, 0.01, false, false},
+        {"small-scales", 1.0e-200, 1.0e-200, 1.0, 1.0, false, false},
+        {"large-scales", 1.0e200, 1.0e200, 1.0, 1.0, false, false},
+        {"high-gain", 1.0, 1.0, 1.0e200, 1.0, false, false},
+        {"subnormal-scales", 1.0e-310, 1.0e-310, 1.0, 1.0, false, false},
+        {"trimmed-small-u", 1.0e-200, 1.0, 1.0, 1.0, true, false},
+        {"trimmed-small-v", 1.0, 1.0e-200, 1.0, 1.0, true, false},
+        {"trimmed-small-scales", 1.0e-200, 1.0e-200, 1.0, 1.0, true, false},
+        {"trimmed-subnormal-v", 1.0, 1.0e-310, 1.0, 1.0, true, false},
+        {"trimmed-tiny-v", 1.0, 1.0e-300, 1.0, 1.0, true, false},
+        {"trimmed-intermediate-v", 1.0, 1.0e-20, 1.0, 1.0, true, false},
+        {"trimmed-decimal-small-v", 1.0, 1.0e-5, 1.0, 1.0, true, false},
+        {"trimmed-tenth-v", 1.0, 0.1, 1.0, 1.0, true, false},
+        {"trimmed-decimal-v", 1.0, 0.3, 1.0, 1.0, true, false},
+        {"trimmed-large-v", 1.0, 1.0e100, 1.0, 1.0, true, false},
+        {"trimmed-huge-v", 1.0, 1.0e300, 1.0, 1.0, true, false},
+        {"rational-small-scales", 1.0e-200, 1.0e-200, 1.0, 1.0, false, true},
+        {"rational-trimmed-small-scales", 1.0e-200, 1.0e-200, 1.0, 1.0, true, true}};
+    bool selected = false;
+    for (const ScaleCase& test : cases)
+    {
+        if (selectedCase != nullptr && std::string(selectedCase) != test.name)
+        {
+            continue;
+        }
+        selected = true;
+        HdSilkNurbs::PatchInput reference = MakePlanarTrimPatch();
+        reference.points = {
+            {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0},
+            {1.0, 0.0, 0.0}, {1.0, 1.0, test.gain}};
+        reference.attributes = {{
+            {0.0, 0.0, 0.0}, {0.0, 1.0, 0.0},
+            {1.0, 0.0, 0.0}, {1.0, 1.0, 0.0}}};
+        if (test.rational)
+        {
+            reference.weights = {1.0, 2.0, 0.5, 3.0};
+        }
+        reference.hasURange = true;
+        reference.uRange = {0.0, test.uRangeFraction};
+
+        HdSilkNurbs::PatchInput scaled = reference;
+        scaled.uKnots = {0.0, 0.0, test.uWidth, test.uWidth};
+        scaled.vKnots = {0.0, 0.0, test.vWidth, test.vWidth};
+        scaled.uRange = {0.0, test.uWidth * test.uRangeFraction};
+        if (test.trimmed)
+        {
+            AppendSquareTrimLoop(&reference, 0.25, 0.75, true);
+            AppendPolygonTrimLoop(&scaled, {
+                {0.25 * test.uWidth, 0.25 * test.vWidth, 0.0},
+                {0.75 * test.uWidth, 0.25 * test.vWidth, 0.0},
+                {0.75 * test.uWidth, 0.75 * test.vWidth, 0.0},
+                {0.25 * test.uWidth, 0.75 * test.vWidth, 0.0}});
+        }
+
+        HdSilkNurbs::GeometryPlan plan;
+        HdSilkNurbs::PatchOutput expected;
+        HdSilkNurbs::PatchOutput actual;
+        std::string error;
+        if (!HdSilkNurbs::EvaluatePatch(reference, &expected, &error))
+        {
+            return Fail(std::string("Reference evaluation failed for ") + test.name + ": " + error);
+        }
+        if (!HdSilkNurbs::PlanPatch(scaled, scaled.attributes.size(), &plan, &error))
+        {
+            return Fail(std::string("Scaled patch planning failed for ") + test.name + ": " + error);
+        }
+        if (!HdSilkNurbs::EvaluatePatch(scaled, &actual, &error))
+        {
+            return Fail(std::string("Scaled patch evaluation failed for ") + test.name + ": " + error);
+        }
+        if (!HasValidPatchTopology(actual) ||
+            !HasValidPatchTopology(expected) ||
+            plan.points != actual.points.size() ||
+            plan.elements != actual.faceVertexCounts.size() ||
+            actual.points.size() != expected.points.size() ||
+            actual.faceVertexCounts != expected.faceVertexCounts ||
+            actual.faceVertexIndices != expected.faceVertexIndices ||
+            actual.attributes.size() != 1 ||
+            actual.attributes[0].size() != actual.points.size() ||
+            expected.attributes.size() != 1 ||
+            expected.attributes[0].size() != expected.points.size())
+        {
+            return Fail(std::string("Extreme parameter scales changed topology or attribute shape for ") +
+                test.name + ": planned points=" + std::to_string(plan.points) +
+                ", actual points=" + std::to_string(actual.points.size()) +
+                ", reference points=" + std::to_string(expected.points.size()) +
+                ", planned faces=" + std::to_string(plan.elements) +
+                ", actual faces=" + std::to_string(actual.faceVertexCounts.size()) +
+                ", reference faces=" + std::to_string(expected.faceVertexCounts.size()));
+        }
+
+        const double normalLength = std::hypot(test.gain, 1.0);
+        const HdSilkNurbs::Point analyticNormal = {
+            0.0, -test.gain / normalLength, 1.0 / normalLength};
+        for (std::size_t index = 0; index < actual.points.size(); ++index)
+        {
+            const auto nearRelative = [](double value, double expectedValue) {
+                return std::abs(value - expectedValue) <=
+                    1.0e-8 * std::max(1.0, std::abs(expectedValue));
+            };
+            const auto matchesAnalyticNormal = [&analyticNormal](const HdSilkNurbs::Point& normal) {
+                return NearPoint(normal, analyticNormal) &&
+                    std::abs(normal.z - analyticNormal.z) <=
+                        std::max(1.0e-14, 1.0e-8 * std::abs(analyticNormal.z));
+            };
+            const auto& point = actual.points[index];
+            const auto& expectedPoint = expected.points[index];
+            if (!IsFinite(point) || !IsFinite(actual.normals[index]) ||
+                !nearRelative(point.x, expectedPoint.x) ||
+                !nearRelative(point.y, expectedPoint.y) ||
+                !nearRelative(point.z, expectedPoint.z) ||
+                !matchesAnalyticNormal(actual.normals[index]) ||
+                !matchesAnalyticNormal(expected.normals[index]) ||
+                !NearPoint(actual.normals[index], expected.normals[index]) ||
+                !NearPoint(actual.attributes[0][index], expected.attributes[0][index]))
+            {
+                return Fail(std::string("Extreme parameter scales changed values, normals, or attributes for ") +
+                    test.name + " at sample " + std::to_string(index) + ".");
+            }
+        }
+    }
+    if (!selected)
+    {
+        return Fail(std::string("Unknown extreme parameter case: ") + selectedCase);
+    }
+    return 0;
+}
+
+int VerifyTrimmedEvaluationFailuresKeepDiagnosticsAndRecover()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&patch, 0.25, 0.75, true);
+    HdSilkNurbs::GeometryPlan plan;
+    std::string error;
+    if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+        plan.points == 0 || plan.elements == 0)
+    {
+        return Fail("A valid trim could not be planned before evaluating surface data: " + error);
+    }
+
+    HdSilkNurbs::PatchOutput output;
+    output.points = {{9.0, 8.0, 7.0}};
+    output.normals = {{6.0, 5.0, 4.0}};
+    output.faceVertexCounts = {3};
+    output.faceVertexIndices = {0, 0, 0};
+    patch.weights = {0.0, 0.0, 0.0, 0.0};
+    if (HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        error != "NURBS patch evaluation produced a singular or non-finite point." ||
+        !output.points.empty() || !output.normals.empty() ||
+        !output.faceVertexCounts.empty() || !output.faceVertexIndices.empty())
+    {
+        return Fail("A trimmed singular surface did not preserve its diagnostic and empty output.");
+    }
+
+    patch.weights.clear();
+    patch.points.assign(4, {1.0, 2.0, 3.0});
+    output.points = {{9.0, 8.0, 7.0}};
+    if (HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        error != "NURBS patch normal is undefined at a degenerate point; only collapsed range-boundary edges with a unique limiting normal are supported." ||
+        !output.points.empty() || !output.normals.empty() ||
+        !output.faceVertexCounts.empty() || !output.faceVertexIndices.empty())
+    {
+        return Fail("A trimmed degenerate surface did not preserve its normal diagnostic and empty output.");
+    }
+
+    patch.points = MakePlanarTrimPatch().points;
+    if (!HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+        !HasValidPatchTopology(output) ||
+        !Near(PlanarFaceArea(output), 0.25))
+    {
+        return Fail("Trimmed evaluation did not recover after surface-data refusals: " + error);
+    }
+    return 0;
+}
+
+int VerifyRationalTrimWeightsPreserveBoundary()
+{
+    struct WidthCase
+    {
+        const char* name;
+        double width;
+    };
+    const WidthCase cases[] = {{"unit", 1.0}, {"small", 1.0e-200}, {"large", 1.0e200}};
+    const std::vector<std::vector<double>> weights = {
+        {1.0, 2.0, 3.0, 4.0},
+        {-1.0, -2.0, -3.0, -4.0}};
+    for (const WidthCase& test : cases)
+    {
+        for (const std::vector<double>& vertexWeights : weights)
+        {
+            HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+            patch.vKnots = {0.0, 0.0, test.width, test.width};
+            AppendPolygonTrimLoop(&patch, {
+                {0.25, 0.25 * test.width, 0.0},
+                {0.75, 0.25 * test.width, 0.0},
+                {0.75, 0.75 * test.width, 0.0},
+                {0.25, 0.75 * test.width, 0.0}}, vertexWeights);
+
+            HdSilkNurbs::GeometryPlan plan;
+            HdSilkNurbs::PatchOutput output;
+            std::string error;
+            if (!HdSilkNurbs::PlanPatch(patch, 0, &plan, &error) ||
+                !HdSilkNurbs::EvaluatePatch(patch, &output, &error) ||
+                !HasValidPatchTopology(output) ||
+                plan.points != output.points.size() ||
+                plan.elements != output.faceVertexCounts.size() ||
+                !Near(PlanarFaceArea(output), 0.25) ||
+                !PatchOutputCoversPoint(output, 0.5, 0.5) ||
+                PatchOutputCoversPoint(output, 0.125, 0.5) ||
+                !std::all_of(output.normals.begin(), output.normals.end(), [](const auto& normal) {
+                    return NearPoint(normal, {0.0, 0.0, 1.0});
+                }))
+            {
+                return Fail(std::string("Rational trim changed at ") + test.name +
+                    (vertexWeights.front() < 0.0 ? " negative" : " positive") +
+                    " weights: " + error);
+            }
+        }
+    }
+    return 0;
+}
+
+int VerifyMalformedTrimStructureRejectedBeforeOutput()
+{
+    const HdSilkNurbs::PatchInput valid = []()
+    {
+        HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+        AppendSquareTrimLoop(&patch, 0.25, 0.75, true);
+        return patch;
+    }();
+
+    HdSilkNurbs::PatchInput invalid = valid;
+    invalid.trimCounts.clear();
+    if (!RejectsTrimWithoutPublishing("missing loop counts", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimCounts = {0};
+    if (!RejectsTrimWithoutPublishing("zero curves in a loop", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimCounts = {-1};
+    if (!RejectsTrimWithoutPublishing("negative curves in a loop", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimCounts = {3};
+    if (!RejectsTrimWithoutPublishing("loop count disagrees with curve arrays", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimCounts = {3, 1};
+    if (!RejectsTrimWithoutPublishing("curve grouping creates open loops", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimOrders.pop_back();
+    if (!RejectsTrimWithoutPublishing("orders array too short", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimOrders.push_back(2);
+    if (!RejectsTrimWithoutPublishing("orders array too long", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimVertexCounts.pop_back();
+    if (!RejectsTrimWithoutPublishing("vertex-count array too short", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimVertexCounts.push_back(2);
+    if (!RejectsTrimWithoutPublishing("vertex-count array too long", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges.pop_back();
+    if (!RejectsTrimWithoutPublishing("ranges array too short", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges.push_back({0.0, 1.0});
+    if (!RejectsTrimWithoutPublishing("ranges array too long", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimKnots.pop_back();
+    if (!RejectsTrimWithoutPublishing("concatenated knot array too short", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimKnots.push_back(1.0);
+    if (!RejectsTrimWithoutPublishing("concatenated knot array too long", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints.pop_back();
+    if (!RejectsTrimWithoutPublishing("homogeneous point array too short", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints.push_back({0.0, 0.0, 1.0});
+    if (!RejectsTrimWithoutPublishing("homogeneous point array too long", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimVertexCounts[0] = 3;
+    if (!RejectsTrimWithoutPublishing("knot total inconsistent with vertex counts", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimOrders[0] = 0;
+    if (!RejectsTrimWithoutPublishing("zero trim order", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimOrders[0] = 3;
+    if (!RejectsTrimWithoutPublishing("trim order exceeds vertex count", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimVertexCounts[0] = 1;
+    if (!RejectsTrimWithoutPublishing("trim vertex count below order", invalid))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+int VerifyMalformedTrimDomainsRejectedBeforeOutput()
+{
+    HdSilkNurbs::PatchInput valid = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&valid, 0.25, 0.75, true);
+    HdSilkNurbs::PatchInput invalid = valid;
+
+    invalid.trimKnots[2] = -0.1;
+    if (!RejectsTrimWithoutPublishing("decreasing trim knots", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {0.75, 0.25};
+    if (!RejectsTrimWithoutPublishing("reversed trim range", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {0.5, 0.5};
+    if (!RejectsTrimWithoutPublishing("zero-width trim range", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {-0.01, 1.0};
+    if (!RejectsTrimWithoutPublishing("trim range below active knot domain", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {0.0, 1.01};
+    if (!RejectsTrimWithoutPublishing("trim range above active knot domain", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {
+        std::nextafter(0.0, -std::numeric_limits<double>::infinity()), 1.0};
+    if (!RejectsTrimWithoutPublishing("trim range immediately below knot domain", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0] = {
+        0.0, std::nextafter(1.0, std::numeric_limits<double>::infinity())};
+    if (!RejectsTrimWithoutPublishing("trim range immediately above knot domain", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimKnots[2] = std::numeric_limits<double>::quiet_NaN();
+    if (!RejectsTrimWithoutPublishing("non-finite trim knot", invalid))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimRanges[0].minimum =
+        std::numeric_limits<double>::infinity();
+    if (!RejectsTrimWithoutPublishing("non-finite trim range", invalid))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+int VerifyMalformedTrimWeightsAndClosureRejectedBeforeOutput()
+{
+    HdSilkNurbs::PatchInput valid = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&valid, 0.25, 0.75, true);
+    HdSilkNurbs::PatchInput invalid = valid;
+
+    invalid.trimPoints[0].z = 0.0;
+    if (!RejectsTrimWithoutPublishing("zero homogeneous trim weight", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints[0].z = -1.0;
+    if (!RejectsTrimWithoutPublishing(
+            "mixed-sign homogeneous trim weights", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints[0].z = std::numeric_limits<double>::quiet_NaN();
+    if (!RejectsTrimWithoutPublishing(
+            "non-finite homogeneous trim weight", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints[0].z = std::numeric_limits<double>::infinity();
+    if (!RejectsTrimWithoutPublishing(
+            "infinite homogeneous trim weight", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints[0].x = std::numeric_limits<double>::infinity();
+    if (!RejectsTrimWithoutPublishing(
+            "non-finite homogeneous trim coordinate", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints[1].x += 0.125;
+    if (!RejectsTrimWithoutPublishing(
+            "non-closing head-to-tail curve join", invalid, false))
+    {
+        return 1;
+    }
+    invalid = valid;
+    invalid.trimPoints.back().x += 0.125;
+    if (!RejectsTrimWithoutPublishing(
+            "non-closing last-to-first loop seam", invalid, false))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+int VerifyOversizedTrimCountRejectedBeforePublishing()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    patch.trimCounts = {
+        static_cast<int32_t>(HdSilkNurbs::MaxTessellatedPoints + 1)};
+    return RejectsTrimWithoutPublishing("oversized trim curve count", patch)
+        ? 0
+        : 1;
+}
+
+int VerifyInvalidTrimLoopGeometryRejectedBeforeOutput()
+{
+    HdSilkNurbs::PatchInput invalid = MakePlanarTrimPatch();
+    AppendPolygonTrimLoop(&invalid, {
+        {0.25, 0.25, 0.0},
+        {0.75, 0.75, 0.0},
+        {0.25, 0.75, 0.0},
+        {0.6, 0.25, 0.0}});
+    if (!RejectsTrimWithoutPublishing("self-intersecting trim loop", invalid))
+    {
+        return 1;
+    }
+
+    invalid = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&invalid, 0.25, 0.75, false);
+    if (!RejectsTrimWithoutPublishing("clockwise outer trim loop", invalid))
+    {
+        return 1;
+    }
+
+    invalid = MakePlanarTrimPatch();
+    AppendSquareTrimLoop(&invalid, 0.125, 0.875, true);
+    AppendSquareTrimLoop(&invalid, 0.125, 0.5, false);
+    if (!RejectsTrimWithoutPublishing("touching trim loops", invalid))
+    {
+        return 1;
+    }
+
+    invalid = MakePlanarTrimPatch();
+    AppendPolygonTrimLoop(&invalid, {
+        {0.2, 0.2, 0.0},
+        {0.4, 0.2, 0.0},
+        {0.6, 0.2, 0.0},
+        {0.5, 0.2, 0.0}});
+    return RejectsTrimWithoutPublishing("zero-area trim loop", invalid)
+        ? 0
+        : 1;
+}
+
+int VerifyTrimNestingWorkCap()
+{
+    HdSilkNurbs::PatchInput patch = MakePlanarTrimPatch();
+    for (int loop = 0; loop < 1500; ++loop)
+    {
+        const double minimum = 0.01 + static_cast<double>(loop) * 0.00065;
+        AppendSquareTrimLoop(&patch, minimum, minimum + 0.0004, true);
+    }
+    return RejectsTrimWithoutPublishing("trim nesting work cap", patch)
+        ? 0
+        : 1;
 }
 
 int VerifyPatchTessellationCapPreflight()
@@ -405,14 +1673,6 @@ int VerifyAttributesAndPlans()
     {
         return Fail("Patch plan from topology alone does not match evaluated output.");
     }
-    patchTopology.hasTrimData = true;
-    if (HdSilkNurbs::PlanPatch(patchTopology, 0, &patchPlan, &error) ||
-        patchPlan.points != 0 ||
-        error != "Trimmed NURBS patches are not supported.")
-    {
-        return Fail("Patch plan admitted trimmed patch topology.");
-    }
-
     const std::string tooManyLists =
         "NURBS geometry has more retained vertex attribute lists than supported.";
     HdSilkNurbs::CurvesInput overCap = curve;
@@ -473,10 +1733,32 @@ int VerifyAttributesAndPlans()
     }
     return 0;
 }
+
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc > 1)
+    {
+        if (argc == 2 && std::string(argv[1]) == "--trimmed-small-v")
+        {
+            return VerifyTrimmedSmallVTopology();
+        }
+        if (argc == 2 && std::string(argv[1]) == "--rational-trims")
+        {
+            return VerifyRationalTrimWeightsPreserveBoundary();
+        }
+        if (argc == 2 && std::string(argv[1]) == "--restricted-trims")
+        {
+            return VerifyRestrictedLinearTrimScales();
+        }
+        if (argc != 3 || std::string(argv[1]) != "--extreme-case")
+        {
+            return Fail("Expected --trimmed-small-v, --rational-trims, --restricted-trims, "
+                "or --extreme-case followed by a case name.");
+        }
+        return VerifyExtremeParameterDerivatives(argv[2]);
+    }
     HdSilkNurbs::CurvesInput curve;
     curve.points = {{1.0, 0.0, 0.0}, {1.0, 1.0, 0.0}, {0.0, 1.0, 0.0}};
     curve.weights = {1.0, std::sqrt(0.5), 1.0};
@@ -2206,13 +3488,6 @@ int main()
     {
         return Fail("Patch evaluator accepted mixed-sign weights or retained stale output.");
     }
-    invalidPatch = rationalPatch;
-    invalidPatch.hasTrimData = true;
-    if (!expectPatchFailureClears("trim-data marker", invalidPatch))
-    {
-        return Fail("Patch evaluator accepted its unsupported trim-data marker or retained stale output.");
-    }
-
     HdSilkNurbs::CurvesInput freshInvalidCurve = linearCurve;
     freshInvalidCurve.orders = {0};
     HdSilkNurbs::CurvesOutput freshCurveFailureOutput;
@@ -2320,7 +3595,27 @@ int main()
 
     if (VerifyPatchTessellationCapPreflight() != 0 ||
         VerifyPeriodicPatch() != 0 ||
-        VerifyAttributesAndPlans() != 0)
+        VerifyAttributesAndPlans() != 0 ||
+        VerifyUntrimmedPatchControl() != 0 ||
+        VerifyValidTrimClipsPlanarPatch() != 0 ||
+        VerifyHoleIslandNestingAndDirectedOrientation() != 0 ||
+        VerifyCloselyNestedTrimLoops() != 0 ||
+        VerifyTranslatedTrimParameterDomain() != 0 ||
+        VerifyAdjacentScanlineParameters() != 0 ||
+        VerifyIndependentParameterScales() != 0 ||
+        VerifySmallNonCancellingPatchNormals() != 0 ||
+        VerifyTrimmedSmallVTopology() != 0 ||
+        VerifySlantedTrimScales() != 0 ||
+        VerifyRestrictedLinearTrimScales() != 0 ||
+        VerifyExtremeParameterDerivatives() != 0 ||
+        VerifyTrimmedEvaluationFailuresKeepDiagnosticsAndRecover() != 0 ||
+        VerifyRationalTrimWeightsPreserveBoundary() != 0 ||
+        VerifyMalformedTrimStructureRejectedBeforeOutput() != 0 ||
+        VerifyMalformedTrimDomainsRejectedBeforeOutput() != 0 ||
+        VerifyMalformedTrimWeightsAndClosureRejectedBeforeOutput() != 0 ||
+        VerifyOversizedTrimCountRejectedBeforePublishing() != 0 ||
+        VerifyInvalidTrimLoopGeometryRejectedBeforeOutput() != 0 ||
+        VerifyTrimNestingWorkCap() != 0)
     {
         return 1;
     }

@@ -6,11 +6,16 @@ using OpenUsd.Interop;
 namespace OpenUsd.Viewer;
 
 internal sealed record ViewerReviewSaveCapture(
-    Guid DocumentId, string LayerIdentifier, UsdReviewDocument Document, ViewerFileIdentity Destination);
+    Guid DocumentId,
+    string LayerIdentifier,
+    UsdReviewDocument Document,
+    ViewerFileIdentity Destination,
+    UsdReviewSourceBinding? SourceBinding);
 
 internal sealed record ViewerSourceLayerSaveCapture(
     Guid DocumentId,
     string LayerIdentifier,
+    UsdLayerIdentity LayerIdentity,
     ulong Revision,
     string SourcePath,
     UsdReviewSourceBinding SourceBinding,
@@ -33,14 +38,19 @@ internal sealed partial class ViewerAuthoredEditController
     private ViewerSavedReview? _savedReview;
     private bool _publicationUnacknowledged;
     private bool _sourceEditOptIn;
+    private bool _sourceReconciliationRequired;
 
     internal bool CanSaveReview => _sourceBinding is not null && !_disposed && !IsSuspended;
 
-    internal bool CanAdoptReview => _sourceBinding is null && !_disposed && !IsSuspended;
+    internal bool CanAdoptReview =>
+        _sourceBinding is null && !_sourceReconciliationRequired && !_disposed && !IsSuspended;
 
     internal bool CanSaveSource => _sourceBinding is not null && !_disposed && !IsSuspended;
 
+    internal bool RequiresSourceReconciliation => _sourceReconciliationRequired;
+
     internal bool SourceEditOptIn => _sourceEditOptIn;
+    internal string? SourceFingerprint => Volatile.Read(ref _sourceBinding)?.SourceFingerprint;
 
     internal string? SavedReviewPath => _savedReview?.Destination.FullPath;
 
@@ -78,6 +88,7 @@ internal sealed partial class ViewerAuthoredEditController
     }
 
     internal async Task<ViewerSourceLayerSaveCapture> PrepareSourceLayerSaveAsync(
+        Action<ViewerSourceLayerPublication>? afterExport = null,
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -91,6 +102,10 @@ internal sealed partial class ViewerAuthoredEditController
         await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
+            if (_sourceBinding is null || !_sourceBinding.HasSamePayload(sourceBinding))
+            {
+                throw new InvalidOperationException("The verified source changed before source capture.");
+            }
             if (IsSuspended)
             {
                 throw new InvalidOperationException("Finish or cancel the document transition before saving.");
@@ -121,35 +136,55 @@ internal sealed partial class ViewerAuthoredEditController
                     throw new InvalidOperationException(
                         "Only the exact current root layer can be published as the source.");
                 }
-                return (state.Source.Identifier, state.Source.Revision, path);
+                using UsdLayer root = stage.GetRootLayer();
+                UsdLayerEditingState rootState = root.GetEditingState();
+                return (state.Source.Identifier, rootState.Identity, state.Source.Revision, path);
             }, linked.Token).ConfigureAwait(false);
 
             ViewerSourceLayerPublication publication = await ViewerSourceLayerPublication.BeginAsync(
                 source.path, sourceBinding.SourceFingerprint, linked.Token).ConfigureAwait(false);
             try
             {
-                await _scheduler.InvokeAsync(stage =>
+                byte[] exported = await _scheduler.InvokeAsync(stage =>
                 {
                     ViewerDocumentState current = ReadDocument(stage).State;
                     if (current.Source.Identifier != source.Identifier ||
                         current.Source.Revision != source.Revision ||
-                        !current.Source.HasChanges ||
+                        !current.Source.HasChanges || !current.Source.IsWritable ||
                         current.HasOtherLayerChanges ||
                         stage.RootLayerIdentifier != source.Identifier)
                     {
                         throw new IOException("The source layer changed while its publication was being staged.");
                     }
                     using UsdLayer root = stage.GetRootLayer();
-                    root.Export(publication.StagingPath);
-                    return true;
+                    if (root.GetEditingState().Identity != source.Identity)
+                    {
+                        throw new IOException(
+                            "The resident source layer was replaced while publication was being staged.");
+                    }
+                    return stage.ExportReviewSourcePublication();
                 }, linked.Token).ConfigureAwait(false);
-                await publication.CompleteStagingAsync(linked.Token).ConfigureAwait(false);
+                await publication.WriteStagingAsync(exported, linked.Token).ConfigureAwait(false);
+                afterExport?.Invoke(publication);
+                await publication.VerifyStagingAsync(linked.Token).ConfigureAwait(false);
                 return new ViewerSourceLayerSaveCapture(
-                    _documentId, source.Identifier, source.Revision, source.path, sourceBinding, publication);
+                    _documentId, source.Identifier, source.Identity, source.Revision, source.path,
+                    sourceBinding, publication);
             }
-            catch
+            catch (Exception failure)
             {
-                await publication.DisposeAsync().ConfigureAwait(false);
+                try
+                {
+                    await publication.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception cleanupFailure)
+                {
+                    throw new IOException(
+                        "The source-layer capture failed and its temporary files could not be safely cleaned. " +
+                        $"The staging path '{publication.StagingPath}' and backup path '{publication.BackupPath}' " +
+                        "may be retained.",
+                        new AggregateException(failure, cleanupFailure));
+                }
                 throw;
             }
         }
@@ -160,7 +195,9 @@ internal sealed partial class ViewerAuthoredEditController
     }
 
     internal async Task<ViewerSourceLayerSaveResult> PublishSourceLayerSaveAsync(
-        ViewerSourceLayerSaveCapture capture, CancellationToken cancellationToken = default)
+        ViewerSourceLayerSaveCapture capture,
+        Action? afterPublication = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(capture);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -176,8 +213,18 @@ internal sealed partial class ViewerAuthoredEditController
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, cancellationToken);
         await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
         bool published = false;
+        bool publicationCommitted = false;
+        bool reconciliationRequired = false;
         try
         {
+            if (_sourceBinding is null || !_sourceBinding.HasSamePayload(capture.SourceBinding))
+            {
+                throw new InvalidOperationException("The verified source changed before source publication.");
+            }
+            if (!_sourceEditOptIn)
+            {
+                throw new InvalidOperationException("Source-layer saving requires explicit source-edit opt-in.");
+            }
             if (IsSuspended)
             {
                 throw new InvalidOperationException("Finish or cancel the document transition before saving.");
@@ -189,7 +236,7 @@ internal sealed partial class ViewerAuthoredEditController
                 ViewerDocumentState current = ReadDocument(stage).State;
                 if (current.Source.Identifier != capture.LayerIdentifier ||
                     current.Source.Revision != capture.Revision ||
-                    !current.Source.HasChanges ||
+                    !current.Source.HasChanges || !current.Source.IsWritable ||
                     current.HasOtherLayerChanges ||
                     current.Source.FilePath is not { } currentPath ||
                     !string.Equals(
@@ -201,11 +248,22 @@ internal sealed partial class ViewerAuthoredEditController
                     throw new IOException("The source layer changed after capture. No source bytes were published.");
                 }
 
-                capture.Publication.Publish();
                 using UsdLayer root = stage.GetRootLayer();
+                UsdLayerEditingState beforePublication = root.GetEditingState();
+                if (beforePublication.Identity != capture.LayerIdentity ||
+                    beforePublication.Revision != capture.Revision ||
+                    beforePublication.Identifier != capture.LayerIdentifier ||
+                    !beforePublication.CurrentlyLocal)
+                {
+                    throw new IOException("The source layer changed after capture. No source bytes were published.");
+                }
+                linked.Token.ThrowIfCancellationRequested();
+                capture.Publication.Publish(
+                    protectPublished: true, cancellationToken: linked.Token);
+                publicationCommitted = true;
                 try
                 {
-                    root.Save();
+                    afterPublication?.Invoke();
                 }
                 catch (Exception publicationFailure)
                 {
@@ -215,23 +273,32 @@ internal sealed partial class ViewerAuthoredEditController
                     }
                     catch (Exception rollbackFailure)
                     {
+                        reconciliationRequired = true;
                         throw new IOException(
-                            $"Source publication failed and the prior destination could not be restored. " +
+                            $"Source publication failed: {publicationFailure.Message} " +
+                            $"The prior destination could not be restored: {rollbackFailure.Message} " +
                             $"The retained rollback file is '{capture.Publication.BackupPath}'.",
                             new AggregateException(publicationFailure, rollbackFailure));
                     }
+                    publicationCommitted = false;
                     try
                     {
-                        if (!root.Reload(force: true))
+                        UsdLayerEditingState afterRollback = root.GetEditingState();
+                        if (afterRollback.Identity != beforePublication.Identity ||
+                            afterRollback.Revision != beforePublication.Revision ||
+                            afterRollback.IsDirty != beforePublication.IsDirty ||
+                            afterRollback.NativeIsDirty != beforePublication.NativeIsDirty)
                         {
-                            throw new IOException("OpenUSD could not reload the restored source layer.");
+                            throw new IOException("The resident source layer changed during publication.");
                         }
                     }
-                    catch (Exception restoreFailure)
+                    catch (Exception stateFailure)
                     {
+                        reconciliationRequired = true;
                         throw new IOException(
-                            "Source bytes were restored, but OpenUSD could not reload the restored layer.",
-                            new AggregateException(publicationFailure, restoreFailure));
+                            $"Source bytes were restored, but the resident source state could not be verified: " +
+                            $"{stateFailure.Message} The publication failed: {publicationFailure.Message}",
+                            new AggregateException(publicationFailure, stateFailure));
                     }
                     throw;
                 }
@@ -247,10 +314,15 @@ internal sealed partial class ViewerAuthoredEditController
                 {
                     return ((UsdReviewSourceBinding?)null, bindingFailure.Message, current.Review is not null);
                 }
-            }, CancellationToken.None).ConfigureAwait(false);
+                finally
+                {
+                    capture.Publication.ReleasePublishedGuard();
+                }
+            }, linked.Token).ConfigureAwait(false);
 
             published = true;
             _sourceBinding = result.Binding;
+            _sourceReconciliationRequired = result.Binding is null;
             _savedReview = null;
             _publicationUnacknowledged = result.HasReview;
             string message = result.Binding is null
@@ -260,10 +332,22 @@ internal sealed partial class ViewerAuthoredEditController
                     : "Source layer saved.";
             return new ViewerSourceLayerSaveResult(message, result.Binding is not null);
         }
+        catch
+        {
+            if (publicationCommitted || reconciliationRequired || capture.Publication.RequiresReconciliation)
+            {
+                _sourceBinding = null;
+                _sourceReconciliationRequired = true;
+                _savedReview = null;
+                _publicationUnacknowledged = true;
+                reconciliationRequired = true;
+            }
+            throw;
+        }
         finally
         {
             _gate.Release();
-            if (published)
+            if (published || reconciliationRequired)
             {
                 Changed?.Invoke();
             }
@@ -286,6 +370,11 @@ internal sealed partial class ViewerAuthoredEditController
             if (IsSuspended)
             {
                 throw new InvalidOperationException("Finish or cancel the document transition before adopting.");
+            }
+            if (_sourceReconciliationRequired)
+            {
+                throw new InvalidOperationException(
+                    "Reopen the document before adopting review opinions after a source publication conflict.");
             }
             if (_sourceBinding is not null)
             {
@@ -324,6 +413,10 @@ internal sealed partial class ViewerAuthoredEditController
         await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
+            if (_sourceBinding is null || !_sourceBinding.HasSamePayload(source))
+            {
+                throw new InvalidOperationException("The verified source changed before recovery capture.");
+            }
             if (IsSuspended && !retiring)
             {
                 throw new InvalidOperationException("Recovery capture was superseded by a document transition.");
@@ -382,6 +475,10 @@ internal sealed partial class ViewerAuthoredEditController
         await _gate.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
+            if (_sourceBinding is null || !_sourceBinding.HasSamePayload(source))
+            {
+                throw new InvalidOperationException("The verified source changed before review capture.");
+            }
             if (IsSuspended)
             {
                 throw new InvalidOperationException("Finish or cancel the document transition before saving.");
@@ -407,7 +504,7 @@ internal sealed partial class ViewerAuthoredEditController
             {
                 throw new IOException("The saved review file changed externally. Reopen it or choose a new path.");
             }
-            return new ViewerReviewSaveCapture(_documentId, layer, document, observed);
+            return new ViewerReviewSaveCapture(_documentId, layer, document, observed, source);
         }
         finally
         {
@@ -433,6 +530,11 @@ internal sealed partial class ViewerAuthoredEditController
         bool published = false;
         try
         {
+            if (_sourceBinding is null || capture.SourceBinding is null ||
+                !_sourceBinding.HasSamePayload(capture.SourceBinding))
+            {
+                throw new InvalidOperationException("The verified source changed before review publication.");
+            }
             if (IsSuspended)
             {
                 throw new InvalidOperationException("Finish or cancel the document transition before saving.");

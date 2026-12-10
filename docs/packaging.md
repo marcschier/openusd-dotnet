@@ -138,7 +138,7 @@ The loader accepts no relative path and never loads by bare library name. Withou
 MDL-only material is reported with `OPENUSD_SILK_MATERIAL_MDL_UNAVAILABLE` against its own prim path
 rather than shaded.
 
-The package set requires project-owned data ABI version 17 and native capabilities `0x3FFFFFF`.
+The package set requires project-owned data ABI version 26 and native capabilities `0x3FFFFFFFFF`.
 Package-only execution prints and verifies both values before exercising stage operations.
 The physics packages additionally require retained physics world ABI version 8 and physics
 extraction page ABI version 2, both recorded in `eng/openusd.lock.json` and embedded in each
@@ -369,6 +369,11 @@ produced on those platforms. The RID-agnostic metapackages (`OpenUsd.Runtime.Cor
 the managed package scope because they contain no native files; they depend on the RID packages so
 a consumer can keep one unconditional `PackageReference`.
 
+Runtime package validation invokes PowerShell 7 through the `OpenUsdPowerShellHost` MSBuild property.
+It defaults to `pwsh`. A build environment that does not expose `pwsh` on `PATH` can set the property
+to an absolute PowerShell executable path without changing package contents or the validation
+commands.
+
 The runtime scope packs `OpenUsd.Runtime.Physics.<rid>` for `win-x64` and `linux-x64` only. The
 macOS runtime job is never asked for a physics package, because none exists rather than because the
 job filters one out.
@@ -445,14 +450,11 @@ the SBOM after changing a pin. Use listed stable packages in the supported relea
 the numerically highest flat-container entry: DXC uses the official `1.9.2609.5` release; the higher
 `101.7.2207.25` package is unlisted and is not a newer production release.
 
-The published baseline is `0.16.6-alpha`. Its release history is integrated into the current
-source, retaining Vulkan host-readback presentation and rendered-batch acknowledgment.
-Additional source changes remain unreleased; the baseline version in the manifests does not
-make those changes part of the published packages or establish their qualification.
+The published baseline is `0.17.0-alpha`. It retains Vulkan host-readback presentation and
+rendered-batch acknowledgment. Changes made after the release are not part of the published packages
+until the next release passes qualification and feed-promotion gates.
 The complete managed and native package family ships at the same version, including Metal and
 all runtime RIDs; publishing only the modified packages is not a supported release.
-The published baseline remains current until the next release passes every qualification and
-feed-promotion gate.
 
 `eng/check-sbom.ps1` regenerates to a temporary comparison, reports stale output when the pinned
 inputs move, then validates the checked file. CI runs it on Linux. Release packing also regenerates
@@ -495,8 +497,8 @@ generated local feed. After a Release build, run them with:
 
 ## Publish
 
-Thirty-one packages ship at `0.16.6-alpha`. `eng/pack-packages.ps1` is the single source of truth
-for the published set; release and promotion workflows derive their expected IDs from
+The published `0.17.0-alpha` set contains 32 packages. `eng/pack-packages.ps1` is the single source
+of truth for the published set; release and promotion workflows derive their expected IDs from
 `-ListPublished` rather than restating the list. The script packs projects explicitly instead of
 packing the solution, then asserts that the produced set matches exactly. Adding a project cannot
 silently ship it, and missing native input fails the run instead of publishing a partial release.
@@ -526,6 +528,10 @@ it builds all three frameworks with warnings as errors and the trim/AOT/single-f
 enabled. There is no NativeAOT consumer publish for this package, unlike the transport-only bridge
 packages: it references the Avalonia Viewer shell, which is an application assembly the product does
 not publish NativeAOT. See [Bridge connections](viewer.md#bridge-connections).
+
+`OpenUsd.Rendering.Physics` joined the published set in `0.17.0-alpha`, bringing it to 32 packages.
+It connects simulation recording to renderer capture adapters without embedding a render backend or
+native assets.
 
 `OpenUsd.Viewer` stays classified as an application project so the strict production-library gates
 are not applied to its Avalonia UI code, but it opts back into packing because hosts embed the
@@ -646,8 +652,8 @@ its working directory, and successful output contains:
 
 ```text
 PACKAGE_EXECUTION_OK
-ABI=17
-CAPABILITIES=0x3FFFFFF
+ABI=26
+CAPABILITIES=0x3FFFFFFFFF
 INPUT_OPENED=true
 CAMERA_STATE_QUERY=true
 ROUNDTRIP_SAVED=true
@@ -669,8 +675,8 @@ the vendor plugin.
 The process output and generated consumer project must not contain repository source paths,
 `ProjectReference`, or `native/install`.
 A separate clean-feed managed consumer loads only `OpenUsd.Interop` from its
-nupkg and invokes the compatibility validator. Data ABI 16 with the complete
-v17 mask and Data ABI 17 with the previous `0x1FFFFFF` mask must both throw the typed
+nupkg and invokes the compatibility validator. Data ABI 25 with the complete
+v26 mask and Data ABI 26 with the `0xFFFFFFFFF` mask must both throw the typed
 `OpenUsdNativeException`.
 
 ## Package-only Imaging execution gate
@@ -708,7 +714,7 @@ names and loader-relative rpaths must resolve from the publish root without a
 host SDK or repository native install.
 
 Linux also runs a dedicated package-only NativeAOT Storm child consumer with
-only `OpenUsd.Runtime.Imaging.linux-x64` directly referenced. It queries ABI v8
+only `OpenUsd.Runtime.Imaging.linux-x64` directly referenced. It queries ABI v9
 and calls invalid-handle navigation-input and framebuffer-capture exports,
 requiring status 1, the typed invalid-child message, and a fully reset navigation
 snapshot with `LD_LIBRARY_PATH` removed, then reads `/proc/self/maps`. Every
@@ -726,7 +732,7 @@ entries.
 macOS runs the equivalent package-only NativeAOT consumer with direct package
 references to Imaging and the managed Metal backend. The latter supplies the
 validated `mesh.metallib` and schema-v4 sidecar. The test verifies their hashes,
-queries Storm child ABI v8, performs invalid-handle navigation and capture
+queries Storm child ABI v9, performs invalid-handle navigation and capture
 checks, loads the packaged core and Storm dylibs plus the system Metal framework,
 and enumerates dyld
 images through `_dyld_image_count` and `_dyld_get_image_name`. Every project
@@ -740,7 +746,8 @@ the install name from the `otool` validation manifest, derives each
 `underAppBase` value from canonical dyld paths, and records a separate
 post-sign SHA-256 with each file's signature result.
 
-Successful output includes:
+Successful output includes the following. The `STORM_CHILD_*` lines apply to Windows and macOS;
+Linux runs the separate Storm child consumer described above.
 
 ```text
 PACKAGE_IMAGING_EXECUTION_OK
@@ -755,7 +762,7 @@ GPU_BACKEND=<D3D12_WARP|VULKAN_SWIFTSHADER|METAL>
 INCREMENTAL_GPU_UPLOAD=true
 WAIT_IDLE=true
 PLUGIN_LAYOUT=true
-STORM_CHILD_ABI=8
+STORM_CHILD_ABI=9
 STORM_CHILD_DLLIMPORT=true
 STORM_CHILD_CAPTURE_STATUS=1
 STORM_CHILD_CAPTURE_ERROR=A valid Storm native child is required.
@@ -782,7 +789,7 @@ and `OpenUsd.Runtime.Core.<rid>.targets` must arrive transitively.
 On Windows it also calls `openusd_storm_child_get_abi_version` and
 `openusd_storm_child_capture_framebuffer` through `DllImport`, without creating
 a window. The capture call must return the explicit invalid-child status and
-message before any frame is rendered, proving the ABI v8 entry point and
+message before any frame is rendered, proving the ABI v9 entry point and
 marshalling path. The gate verifies the single published DLL byte-for-byte
 against the validated shim install.
 
@@ -843,7 +850,7 @@ native source and header files. Generated `native/build`, `native/install`,
 Every completed native build writes
 `native/install/<rid>/.openusd-install-metadata.json`. Before package tests run,
 the workflow verifies its RID, OpenUSD commit, lock-file SHA-256, Data ABI 26 and
-capabilities `0x1FFFFFFFFF`, Storm ABI 9, hdSilk session/page ABI 7/35, and Storm child
+capabilities `0x3FFFFFFFFF`, Storm ABI 9, hdSilk session/page ABI 7/35, and Storm child
 ABI 9. Metadata schema 3 records camera-state and EXR request version 1, Storm-child navigation
 input version 2, exact data-shim and Storm-child source SHA-256 values, plus
 SHA-256 for the installed data, Hydra, hdSilk, and Storm-child libraries, their

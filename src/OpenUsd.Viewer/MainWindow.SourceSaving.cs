@@ -37,8 +37,7 @@ public sealed partial class MainWindow
                 throw new InvalidOperationException("The root layer has no source file.");
             string details = $"{sourcePath}\n\n" +
                 "Only the verified root layer will be published. Other changed layers are refused. " +
-                "The source file is replaced atomically. If OpenUSD cannot reload it, " +
-                "the prior file is restored. " +
+                "The source file is replaced atomically. " +
                 "The active review remains in memory but its saved baseline is invalidated and must be saved again.";
             ViewerDocumentActionChoice choice = await ShowDocumentActionAsync(
                 editor.SourceEditOptIn
@@ -60,9 +59,9 @@ public sealed partial class MainWindow
             }
 
             await using ViewerSourceLayerSaveCapture capture =
-                await editor.PrepareSourceLayerSaveAsync(_viewerLifetime.Token);
+                await editor.PrepareSourceLayerSaveAsync(cancellationToken: _viewerLifetime.Token);
             ViewerSourceLayerSaveResult result =
-                await editor.PublishSourceLayerSaveAsync(capture, _viewerLifetime.Token);
+                await editor.PublishSourceLayerSaveAsync(capture, cancellationToken: _viewerLifetime.Token);
             _documentObservation = await editor.ReadDocumentAsync(_viewerLifetime.Token);
             ViewerStatus.Text = result.Message;
             UpdateDocumentCommands();
@@ -75,7 +74,7 @@ public sealed partial class MainWindow
             UnauthorizedAccessException or InvalidOperationException or NotSupportedException or
             InvalidDataException or ArgumentException)
         {
-            ShowError($"Source layer was not published: {exception.Message}");
+            ShowError($"Source publication did not complete: {exception.Message}");
         }
         finally
         {

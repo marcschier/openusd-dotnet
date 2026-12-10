@@ -28,8 +28,8 @@ unchanged.
   `HdSceneDelegate` based on `HdDirtyBits`, triangulates with `HdMeshUtil::ComputeTriangleIndices`, and upserts
   the result into `HdSilkSceneState`.
 - **`src/nurbsSceneIndexPlugin.{h,cpp}`** and **`src/nurbsGeometry.{h,cpp}`**: evaluate rational NURBS curves
-  and untrimmed patches from their control points, knots, orders, ranges and optional weights before hdSilk
-  synchronizes the resulting linear curves and mesh.
+  and trimmed or untrimmed patches from their control points, knots, orders, ranges, trim loops and optional
+  weights before hdSilk synchronizes the resulting linear curves and mesh.
 - **`src/renderPass.{h,cpp}`**: `HdSilkRenderPass::_Execute` captures the `HdRenderPassState` world-to-view
   matrix, projection matrix, and viewport into `HdSilkSceneState`, and -- only while a light carries a
   non-default UsdLux link collection -- collects the prim and instance categories the link table resolves from.
@@ -250,14 +250,15 @@ segmented geometry on D3D12 WARP and Vulkan SwiftShader.
 
 ## Rational NURBS geometry
 
-The scene-index adapter evaluates authored NURBS curves and untrimmed patches
-before hdSilk synchronizes them. It uses control points, order, knot vectors,
-and authored parameter ranges; optional `pointWeights` supply the rational
-weights, with unit weights used when they are absent. Open, closed and periodic
-patch forms are evaluated the same way. USD defines a closed or periodic form as
-closure that the authored control grid and knots already express, so the form
-token adds no evaluation rule. hdSilk does not weld the seam: the first and last
-sample rows coincide in position and normal but remain separate mesh points.
+The scene-index adapter evaluates authored NURBS curves and patches before
+hdSilk synchronizes them. It uses control points, orders, knot vectors, and
+authored parameter ranges. Optional `pointWeights` supply rational weights; the
+adapter uses unit weights when they are absent. Open, closed and periodic patch
+forms use the same evaluator. USD defines these forms through the authored
+control grid and knots, so the form token adds no evaluation rule. hdSilk does
+not weld a closed or periodic seam: the first and last sample rows coincide in
+position and normal but remain separate mesh points.
+
 Patch control points follow USD's row-major layout, with U as rows and V as
 columns. OpenUSD's USD Imaging scene-index adapter maps the built-in USD
 `pointWeights` attribute into `HdPrimvarsSchema`; hdSilk reads that mapped value
@@ -268,9 +269,13 @@ Where one partial derivative vanishes along a collapsed edge on the sampled
 range boundary, such as the pole of a revolved surface, hdSilk uses the limit
 of the normal taken from the patch interior. It calculates that limit from the
 rational mixed derivative. hdSilk refuses the patch when both partials vanish,
-when the partials are parallel but nonzero, when a collapsed line lies inside
-the sampled range, or when the limit itself vanishes. In each of those cases
-the surface has no unique normal at that point.
+when parallel partials have no supported collapsed-edge limit, or when a
+collapsed line lies inside the sampled range.
+It scales the first derivatives before forming their cross product. If an
+estimate of cross-product rounding error exceeds one-thousandth of its largest
+component, hdSilk tries the collapsed-edge limit and refuses the patch if that
+limit is unavailable or also too uncertain. The estimate does not include error
+from evaluating the derivatives.
 This fixed tessellation does not adapt to curvature or screen-space error. A
 single NURBS prim may emit at most 1,048,576
 tessellated points; this output limit does not bound source storage or total
@@ -284,12 +289,36 @@ Checked arithmetic rejects overflow and work above the limit before tessellated
 output is allocated. The evaluator warns and leaves no generated output for a
 refused sample; a later scene edit can retry.
 
-A patch with populated trim-curve data is skipped with
-a native warning. hdSilk does not clip the surface to its trims or substitute
-the control cage. Invalid knots, ranges, weights, or points also skip the
-generated geometry; a later scene edit can retry it. Weights must be finite,
-and their nonzero values must not mix signs within a curve or patch. A sample
-with a singular rational denominator is rejected.
+Trimmed patches use the six `trimCurve` arrays defined by USD. `counts` groups
+curves into loops; each curve has an order, vertex count, knot vector, parameter
+range, and homogeneous `(u, v, w)` control points. The adapter samples each
+curve at eight intervals per nonzero knot span. Curves in a loop must connect
+head-to-tail and close. A bounded scanline tessellator clips the patch to the
+odd-winding region, using counterclockwise outer loops, clockwise holes, and
+alternating direction for nested islands. Surface orientation does not change
+trim-loop direction. The tessellator adds scan rows at patch V samples, trim
+samples, and where trim edges cross the patch's U sample lines. It validates
+every trim sample. For an order-2 span whose dehomogenized endpoints share U or
+V, it uses the endpoints for the boundary and treats interior sample rows as
+refinement. A refinement row can merge with an adjacent representable row;
+distinct required rows remain separate. The tessellator emits triangles where a
+retained interval closes at a scan row and quads elsewhere.
+If a sampled trim edge crosses a U sample line between adjacent representable V
+parameters, hdSilk cannot add the required scan row and refuses the mesh.
+
+Invalid trim arrays, knot domains, ranges, and weights are rejected. The adapter
+also rejects open loops; sampled loops that self-intersect, touch, or have zero
+area; and sampled points outside the patch parameter range beyond a numerical
+tolerance. It emits a native warning and publishes no partial generated mesh.
+A later scene edit can retry. Before copying a trim array, the adapter rejects
+a `knots` array with more than 2,097,152 entries or any other trim array with
+more than 1,048,576 entries. The number of trim curves and sampled boundary
+points is also limited to 1,048,576 per prim.
+Loop-intersection checks, loop nesting checks, and scanline-arrangement work
+each stop at 67,108,864 operations. Patch weights must be finite, and their
+nonzero values must not mix signs. Trim weights must be finite, nonzero, and
+share one sign per curve. A sample with a singular rational denominator is
+rejected.
 
 Generated geometry keeps constant source primvars and evaluates up to eight
 authored vertex primvars through the same rational basis as the points. A
@@ -318,13 +347,14 @@ hdSilk reports that identity as unsupported rather than publishing generated
 indices as authored picks. The optional bounded mesh-preparation profile admits
 generated NURBS geometry from a topology-only plan. The adapter publishes the
 generated point, element and run counts without evaluating points, so hdSilk
-reserves the budget before any authored or generated point is read. A refused
-reservation leaves no mesh published; a later sync under a larger limit
-evaluates and publishes the geometry. Trimmed patches stay refused in both
-bounded and unbounded sessions. Generated-geometry recognition requires the
-adapter's in-process cache provenance, not an authored boolean or primvar name.
-Missing or altered plan metadata and deliberately refused topology stop bounded
-preparation with distinct diagnostics; neither becomes a zero-byte reservation.
+reserves the budget before it reads patch control points, surface weights, or
+primvar values. Trimmed patch planning reads and validates the trim arrays to
+derive the clipped topology. A refused reservation leaves no mesh published; a
+later sync under a larger limit evaluates and publishes the geometry.
+Generated-geometry recognition requires the adapter's in-process cache
+provenance, not an authored boolean or primvar name. Missing or altered plan
+metadata and deliberately refused topology stop bounded preparation with
+distinct diagnostics; neither becomes a zero-byte reservation.
 
 ## Preview Surface connections
 
