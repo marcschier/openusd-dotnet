@@ -77,10 +77,24 @@ public static unsafe partial class OpenUsdSilkRuntime
     {
         try
         {
-            if (page == 0 || view.DataSize > int.MaxValue || (view.Data == 0 && view.DataSize != 0))
+            if (page == 0)
             {
                 throw new OpenUsdSilkException(
-                    OpenUsdNativeStatus.NativeError, "The native renderer returned an invalid command page.");
+                    OpenUsdNativeStatus.NativeError,
+                    "The native renderer returned a null command-page owner after reporting success.");
+            }
+            if (view.DataSize > int.MaxValue)
+            {
+                throw new OpenUsdSilkException(
+                    OpenUsdNativeStatus.NativeError,
+                    $"The native renderer returned a {view.DataSize}-byte command page, " +
+                    $"which exceeds the {int.MaxValue}-byte managed-copy limit.");
+            }
+            if (view.Data == 0 && view.DataSize != 0)
+            {
+                throw new OpenUsdSilkException(
+                    OpenUsdNativeStatus.NativeError,
+                    $"The native renderer returned a command page with {view.DataSize} bytes but no data pointer.");
             }
             if (maximumPageBytes is { } byteLimit && (byteLimit <= 0 || view.DataSize > (nuint)byteLimit))
             {

@@ -25,15 +25,37 @@ param(
     [string]$StageAssetRoot,
     [switch]$SimulateStormContextLoss,
     [string]$IdentityManifestPath,
-    [switch]$ReusePublishedOutput
+    [switch]$ReusePublishedOutput,
+    [string]$NativeRuntimeRoot,
+    [switch]$NoRestore,
+    [string]$CameraPath
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if (-not [string]::IsNullOrWhiteSpace($CameraPath) -and
+    (-not $CameraPath.StartsWith('/') -or $CameraPath.Contains('\')))
+{
+    throw 'CameraPath must be an absolute USD prim path without backslashes.'
+}
 . (Join-Path $PSScriptRoot 'shared-stage-soak-identity.ps1')
 . (Join-Path $PSScriptRoot 'viewer-source-identity.ps1')
-$openUsdRoot = Join-Path $repoRoot "native/install/$Rid"
-$shimRoot = Join-Path $repoRoot "native/install/shim/$Rid"
+$openUsdRoot = if ([string]::IsNullOrWhiteSpace($NativeRuntimeRoot))
+{
+    Join-Path $repoRoot "native/install/$Rid"
+}
+else
+{
+    [System.IO.Path]::GetFullPath($NativeRuntimeRoot)
+}
+$shimRoot = if ([string]::IsNullOrWhiteSpace($NativeRuntimeRoot))
+{
+    Join-Path $repoRoot "native/install/shim/$Rid"
+}
+else
+{
+    $openUsdRoot
+}
 $publishRoot = if ([string]::IsNullOrWhiteSpace($OutputPath))
 {
     Join-Path $repoRoot "artifacts/viewer/$Rid"
@@ -77,6 +99,19 @@ else
 if (-not (Test-Path $openUsdRoot) -or -not (Test-Path $shimRoot))
 {
     throw "Build or stage the native runtime for $Rid before running the viewer."
+}
+if (-not [string]::IsNullOrWhiteSpace($NativeRuntimeRoot))
+{
+    foreach ($required in @(
+        (Join-Path $openUsdRoot 'bin'),
+        (Join-Path $openUsdRoot 'lib'),
+        (Join-Path $openUsdRoot 'plugin/usd/plugInfo.json')))
+    {
+        if (-not (Test-Path -LiteralPath $required))
+        {
+            throw "The complete native runtime override is missing: $required"
+        }
+    }
 }
 $binTarget = Join-Path $publishRoot 'bin'
 $libTarget = Join-Path $publishRoot 'lib'
@@ -145,7 +180,14 @@ else
         Remove-Item $publishRoot -Recurse -Force
     }
 
-    & dotnet publish $viewerProject -c Release -f net10.0 -r $Rid -o $publishRoot
+    $publishArguments = @(
+        'publish', $viewerProject, '-c', 'Release', '-f', 'net10.0',
+        '-r', $Rid, '-o', $publishRoot)
+    if ($NoRestore)
+    {
+        $publishArguments += @('--no-restore', '-p:NuGetAudit=false')
+    }
+    & dotnet @publishArguments
     if ($LASTEXITCODE -ne 0)
     {
         exit $LASTEXITCODE
@@ -534,12 +576,30 @@ try
 
     if ($SmokeSeconds -le 0)
     {
-        & $executable
+        $interactiveArguments = @()
+        if ($IsWindows)
+        {
+            $interactiveArguments += '--windows-rendering=angle'
+        }
+        if (-not [string]::IsNullOrWhiteSpace($CameraPath))
+        {
+            $interactiveArguments += @('--camera', $CameraPath)
+        }
+        & $executable @interactiveArguments
         exit $LASTEXITCODE
     }
 
+    $smokeArguments = @()
+    if ($IsWindows)
+    {
+        $smokeArguments += '--windows-rendering=angle'
+    }
+    if (-not [string]::IsNullOrWhiteSpace($CameraPath))
+    {
+        $smokeArguments += @('--camera', $CameraPath)
+    }
     $process = Start-Process $executable -PassThru `
-        -ArgumentList $(if ($IsWindows) { @('--windows-rendering=angle') } else { @() }) `
+        -ArgumentList $smokeArguments `
         -RedirectStandardOutput $stdoutFile `
         -RedirectStandardError $stderrFile
     $deadline = [DateTime]::UtcNow.AddSeconds($SmokeSeconds)
@@ -567,7 +627,9 @@ try
                 break
             }
             $rendererFailure = $statuses |
-                Where-Object { $_ -match '^Renderer (failed|unavailable|lost)' } |
+                Where-Object {
+                    $_ -match '^Renderer (failed|unavailable|lost|frame failed)'
+                } |
                 Select-Object -Last 1
             if ($null -ne $rendererFailure)
             {

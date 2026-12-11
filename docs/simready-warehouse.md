@@ -32,6 +32,65 @@ document remain useful diagnostics, but do not supersede these narrower successf
   NativeAOT consumer executes using public APIs. Remaining boundary: these fixtures and
   package probes are not full-warehouse or additional-platform acceptance.
 
+### Local asset render demonstrations
+
+`eng\run-local-render-demo.ps1` prepares and runs an owned wrapper over the verified
+localized cache. It never copies the 13.45-GiB source or modifies a warehouse layer. The
+wrapper, source hash, attribution, selected camera and final renderer status are recorded
+under the output root. Pass `-SmokeSeconds 0` to leave the Viewer open for inspection.
+
+```powershell
+.\eng\run-local-render-demo.ps1 `
+  -Demo warehouse-hand-object `
+  -Renderer D3D12 `
+  -NativeRuntimeRoot D:\path\to\matched-runtime `
+  -NoRestore
+
+.\eng\run-local-render-demo.ps1 `
+  -Demo warehouse-forklift `
+  -Renderer D3D12 `
+  -NativeRuntimeRoot D:\path\to\matched-runtime `
+  -NoRestore
+
+.\eng\run-local-render-demo.ps1 `
+  -Demo warehouse-assembly `
+  -Renderer D3D12 `
+  -NativeRuntimeRoot D:\path\to\matched-runtime `
+  -NoRestore
+```
+
+`warehouse-whole` adds an overview camera and composes the complete localized root. A
+standalone six-axis robot can be qualified whole or by subtree:
+
+```powershell
+.\eng\run-local-render-demo.ps1 `
+  -Demo robot-whole `
+  -RobotAssetPath D:\path\to\robot.usda `
+  -Renderer D3D12 `
+  -NativeRuntimeRoot D:\path\to\matched-runtime `
+  -NoRestore
+
+.\eng\run-local-render-demo.ps1 `
+  -Demo robot-upper-arm `
+  -RobotAssetPath D:\path\to\robot.usda `
+  -Renderer D3D12 `
+  -NativeRuntimeRoot D:\path\to\matched-runtime `
+  -NoRestore
+```
+
+The script explicitly opts an automated run into session-only opening when binary
+warehouse layers are not eligible for verified portable review. That setting is default-off;
+interactive Viewer use still asks the operator before opening an unverified source.
+
+On a Windows RTX 5070 qualification host, the representative local D3D12 runs produced
+13 draws for the hand object, 4 for the forklift, 381 for the picking-table assembly, and
+7/5/2 for the robot whole/upper-arm/wrist. The complete localized warehouse reached a
+Storm/OpenGL frame. Its D3D12 native command page was **7,325,411,138 bytes**, which exceeds
+the current 2,147,483,647-byte contiguous managed-copy ceiling. That is an explicit
+full-scene D3D12 transport boundary, not an admission or memory-overcommit claim. The optional
+MDL adapter remains separate: without it, MDL surfaces are reported as unavailable and these
+runs do not establish full warehouse material fidelity.
+
 The reconciled material inventory contains 2,941 material prims, including 472 physics-only
 materials, with no unexplained oversized actual storage class for the recorded source and
 selected representations. The largest reconciled material requires **492,229,969 bytes**.

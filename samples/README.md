@@ -87,11 +87,11 @@ Use the equivalent native install and loader variable for `linux-x64` (`LD_LIBRA
 The repository projects use `ProjectReference` so changes to `src/OpenUsd` are tested immediately.
 To validate package consumption, first build the packages into a repository-local feed:
 
-The example uses `0.17.1-alpha` packages built from the matching source.
+The example uses `0.18.0-alpha` packages built from the matching source.
 
 ```xml
 <PropertyGroup>
-  <OpenUsdPackageVersion>0.17.1-alpha</OpenUsdPackageVersion>
+  <OpenUsdPackageVersion>0.18.0-alpha</OpenUsdPackageVersion>
 </PropertyGroup>
 <ItemGroup>
   <PackageReference Include="OpenUsd" Version="$(OpenUsdPackageVersion)" />

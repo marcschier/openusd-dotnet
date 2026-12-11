@@ -37,6 +37,8 @@ internal static class ViewerStartupOptions
 
     internal static bool LiveEditSmoke { get; private set; }
 
+    internal static bool AcceptSessionOnlySourceOpening { get; private set; }
+
     internal static bool StageOpenDispatcherProbe { get; private set; }
 
     internal static int SwitchSoakCount { get; private set; }
@@ -309,6 +311,8 @@ internal static class ViewerStartupOptions
         Renderer = NormalizeRenderer(Environment.GetEnvironmentVariable("OPENUSD_RENDERER"));
         LiveEditSmoke = IsEnabled(
             Environment.GetEnvironmentVariable("OPENUSD_VIEWER_LIVE_EDIT"));
+        AcceptSessionOnlySourceOpening = IsEnabled(
+            Environment.GetEnvironmentVariable("OPENUSD_VIEWER_ACCEPT_SESSION_ONLY_SOURCE_OPENING"));
         StageOpenDispatcherProbe = IsEnabled(
             Environment.GetEnvironmentVariable("OPENUSD_VIEWER_STAGE_OPEN_DISPATCHER_PROBE"));
         SwitchSoakCount = ParseSwitchCount(

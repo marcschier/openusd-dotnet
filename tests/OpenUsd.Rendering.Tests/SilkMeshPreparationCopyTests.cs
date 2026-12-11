@@ -113,6 +113,49 @@ public sealed class SilkMeshPreparationCopyTests
     }
 
     [Test]
+    public async Task MissingNativePageOwnerReportsTheExactFailure()
+    {
+        FakeCopy.Reset();
+        OpenUsdSilkException? failure = await Assert.That(() => Copy(16, page: 0))
+            .Throws<OpenUsdSilkException>();
+        await Assert.That(failure!.Message).Contains("null command-page owner");
+        await Assert.That(FakeCopy.Copies).IsEqualTo(0);
+        await Assert.That(FakeCopy.Acknowledgements).IsEqualTo(0);
+        await Assert.That(FakeCopy.Releases).IsEqualTo(1);
+        await Assert.That(FakeCopy.ReleasedPage).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task NativePageWithoutADataPointerReportsItsLength()
+    {
+        FakeCopy.Reset();
+        OpenUsdSilkException? failure = await Assert.That(() => Copy(16, nativeByteLength: 16, data: 0))
+            .Throws<OpenUsdSilkException>();
+        await Assert.That(failure!.Message).Contains("16 bytes but no data pointer");
+        await Assert.That(FakeCopy.Copies).IsEqualTo(0);
+        await Assert.That(FakeCopy.Acknowledgements).IsEqualTo(0);
+        await Assert.That(FakeCopy.Releases).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task NativePageBeyondManagedCopyRangeReportsTheByteCount()
+    {
+        if (UIntPtr.Size < 8)
+        {
+            Skip.Test("The UIntPtr page-size diagnostic requires a 64-bit process.");
+        }
+        FakeCopy.Reset();
+        nuint bytes = (nuint)int.MaxValue + 1;
+        OpenUsdSilkException? failure = await Assert.That(() =>
+            Copy(16, nativeByteLength: bytes))
+            .Throws<OpenUsdSilkException>();
+        await Assert.That(failure!.Message).Contains($"{bytes}-byte command page");
+        await Assert.That(FakeCopy.Copies).IsEqualTo(0);
+        await Assert.That(FakeCopy.Acknowledgements).IsEqualTo(0);
+        await Assert.That(FakeCopy.Releases).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task OversizedNativePageIsRefusedBeforeManagedCopyOrAcknowledgement()
     {
         FakeCopy.Reset();
@@ -227,14 +270,15 @@ public sealed class SilkMeshPreparationCopyTests
     }
 
     private static OpenUsdSilkPage Copy(
-        ulong? maximum, int? pageLimit = null, int nativeByteLength = 0, bool readPageUsage = false)
+        ulong? maximum, int? pageLimit = null, nuint nativeByteLength = 0,
+        bool readPageUsage = false, nint page = 9, nint data = 1)
     {
         var view = new OpenUsdSilkRuntime.NativePageView
         {
             AbiVersion = SilkCommandParser.PageAbiVersion,
             Revision = 5,
-            Data = nativeByteLength == 0 ? 0 : 1,
-            DataSize = checked((nuint)nativeByteLength)
+            Data = nativeByteLength == 0 ? 0 : data,
+            DataSize = nativeByteLength
         };
         var usage = new OpenUsdSilkRuntime.NativeMeshPreparationUsage
         {
@@ -244,7 +288,7 @@ public sealed class SilkMeshPreparationCopyTests
             PeakReservedBytes = 12
         };
         return OpenUsdSilkRuntime.CopyPreparedPage<FakeCopy>(
-            9, in view, in usage, maximum, pageLimit, readPageUsage);
+            page, in view, in usage, maximum, pageLimit, readPageUsage);
     }
 
     [SuppressMessage("Usage", "CA2201", Justification = "Fault injection avoids exhausting shared-host memory.")]

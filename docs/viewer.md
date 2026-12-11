@@ -23,6 +23,11 @@ Without it every reference fails to resolve, the Viewer opens an effectively emp
 renderer legitimately reports zero draws while logging one `Could not open asset` warning per
 unresolved reference.
 
+For a preassembled matched SDK/shim tree, `-NativeRuntimeRoot` stages its `bin`, `lib`, and
+`plugin/usd` subtrees instead of requiring copies under `native/install/<rid>`. `-NoRestore`
+publishes from the existing restore graph without a NuGet availability check; run a normal restore
+first when dependencies are not already cached.
+
 The distributable Viewer archive does not include SPIRV-Cross or DXC. On Windows, runtime-generated
 MaterialX shaders for the D3D12 backend require `spirv-cross.dll` from `Silk.NET.SPIRV.Cross.Native`
 2.23.0 separately. Place its `runtimes/win-x64/native/spirv-cross.dll` beside

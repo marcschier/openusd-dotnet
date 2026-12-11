@@ -217,14 +217,17 @@ public sealed partial class MainWindow
         catch (Exception exception) when (exception is OpenUsdNativeException or NotSupportedException)
         {
             ViewerStartupOptions.WriteStatus($"Verified review opening refused: {exception.Message}");
-            ViewerDocumentActionChoice choice = await ShowDocumentActionAsync(
-                "Verified review opening was refused",
-                $"{exception.Message}\n\nThe current document has not been discarded. " +
-                "You may open the selected source for session-only viewing/editing, without portable saving.",
-                "Open session-only");
-            if (choice != ViewerDocumentActionChoice.Accept)
+            if (!ViewerStartupOptions.AcceptSessionOnlySourceOpening)
             {
-                return null;
+                ViewerDocumentActionChoice choice = await ShowDocumentActionAsync(
+                    "Verified review opening was refused",
+                    $"{exception.Message}\n\nThe current document has not been discarded. " +
+                    "You may open the selected source for session-only viewing/editing, without portable saving.",
+                    "Open session-only");
+                if (choice != ViewerDocumentActionChoice.Accept)
+                {
+                    return null;
+                }
             }
             cancellationToken.ThrowIfCancellationRequested();
             original = await ViewerPreparedDocument.OpenSourceAsync(
