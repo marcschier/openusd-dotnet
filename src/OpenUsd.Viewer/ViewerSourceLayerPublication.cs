@@ -384,7 +384,8 @@ internal sealed class ViewerSourceLayerPublication : IAsyncDisposable
         {
             _rollbackFailed = true;
             throw new IOException(
-                $"The source publication could not be confirmed. The prior source backup is retained at '{_backupPath}'.",
+                "The source publication could not be confirmed. " +
+                $"The prior source backup is retained at '{_backupPath}'.",
                 failure);
         }
         _published = true;
