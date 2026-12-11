@@ -23,7 +23,7 @@
     "properties": [
       {
         "name": "openusd:input:Directory.Packages.props:sha256",
-        "value": "46dcc5e560b04f7734ca5d9a426959d87583ed7a5b1926a4a050a9ff8e143588"
+        "value": "16262a3d1f8333151e7f10c1af81d9e771faf7ec9cf1508530765908b93e48c1"
       },
       {
         "name": "openusd:input:eng/cesium.lock.json:sha256",
@@ -1675,6 +1675,45 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-dependency:System.IO.Pipelines",
+      "name": "System.IO.Pipelines",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/System.IO.Pipelines@10.0.16",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:System.Text.Encodings.Web",
+      "name": "System.Text.Encodings.Web",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/System.Text.Encodings.Web@10.0.16",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:System.Text.Json",
+      "name": "System.Text.Json",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/System.Text.Json@10.0.16",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-dependency:TUnit",
       "name": "TUnit",
       "version": "1.85.0",
@@ -3054,6 +3093,9 @@
         "nuget-dependency:Silk.NET.Vulkan.Loader.Native",
         "nuget-dependency:Stride.Dependencies.SwiftShader",
         "nuget-dependency:System.IO.Hashing",
+        "nuget-dependency:System.IO.Pipelines",
+        "nuget-dependency:System.Text.Encodings.Web",
+        "nuget-dependency:System.Text.Json",
         "nuget-dependency:TUnit",
         "dotnet-runtime:Microsoft.NETCore.App",
         "native:OpenUSD",
@@ -3379,6 +3421,18 @@
     },
     {
       "ref": "nuget-dependency:System.IO.Hashing",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.IO.Pipelines",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Encodings.Web",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Json",
       "dependsOn": []
     },
     {
