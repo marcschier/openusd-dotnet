@@ -47,6 +47,7 @@ switch ($Demo)
         $relative = 'Props\general\SM_Forklift_A01_Orange_01\' +
             'SM_Forklift_A01_Orange_01.usd'
         $source = Join-Path $localizedRoot $relative
+        $cameraPath = '/World/DemoCamera'
     }
     'warehouse-assembly'
     {
@@ -152,6 +153,23 @@ else
     }
 "@
     }
+    elseif ($Demo -eq 'warehouse-forklift')
+    {
+@"
+
+    def Camera "DemoCamera"
+    {
+        token projection = "perspective"
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        float focalLength = 24
+        float2 clippingRange = (0.05, 20)
+        double3 xformOp:translate = (0.9, -7, 1)
+        double xformOp:rotateX = 90
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+"@
+    }
     else
     {
 @"
@@ -172,6 +190,71 @@ else
     }
 "@
     }
+}
+
+$assetContent = if ($Demo -eq 'warehouse-forklift')
+{
+@"
+        double3 xformOp:translate = (0, 0.59, 0)
+        double3 xformOp:scale = (0.01, 0.01, 0.01)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        over "Geometry"
+        {
+            over "SM_Forklift_Glass_A01_01"
+            {
+                bool doubleSided = true
+                rel material:binding = </World/DiagnosticPreview>
+            }
+            over "M_Forklift_A1_Plastic"
+            {
+                bool doubleSided = true
+                rel material:binding = </World/DiagnosticPreview>
+            }
+            over "M_Forklift_A1_Decals"
+            {
+                bool doubleSided = true
+                rel material:binding = </World/DiagnosticPreview>
+            }
+            over "M_Forklift_A1"
+            {
+                bool doubleSided = true
+                rel material:binding = </World/DiagnosticPreview>
+            }
+        }
+"@
+}
+else
+{
+    ''
+}
+
+$sceneExtras = if ($Demo -eq 'warehouse-forklift')
+{
+@"
+
+    def Material "DiagnosticPreview"
+    {
+        token outputs:surface.connect = </World/DiagnosticPreview/Shader.outputs:surface>
+        def Shader "Shader"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.95, 0.35, 0.02)
+            float inputs:metallic = 0
+            float inputs:roughness = 0.55
+            token outputs:surface
+        }
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 5000
+        color3f inputs:color = (1, 0.95, 0.9)
+    }
+"@
+}
+else
+{
+    ''
 }
 
 $output = [IO.Path]::GetFullPath($OutputRoot)
@@ -202,7 +285,9 @@ def Xform "World"
         prepend references = $reference
     )
     {
+$assetContent
     }
+$sceneExtras
 $camera
 }
 "@ | Set-Content -LiteralPath $stagePath -Encoding utf8NoBOM

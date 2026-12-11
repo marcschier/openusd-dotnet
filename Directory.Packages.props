@@ -33,7 +33,7 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="System.IO.Pipelines" Version="10.0.15" />
     <PackageVersion Include="System.Text.Encodings.Web" Version="10.0.15" />
-    <PackageVersion Include="System.Text.Json" Version="10.0.15" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.1.6" />
