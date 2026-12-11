@@ -328,6 +328,12 @@ if ($ShaderCompilerOnly)
         "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$(Join-Path $PSScriptRoot 'cmake/ShaderCompiler.cmake')",
         "-Werror=$authorCategory",
         '-Werror=deprecated')
+    if ([version]$Matches[1] -ge [version]'4.4.0')
+    {
+        # CMake 4.4 promotes Shaderc/SPIRV-Tools upstream directory-scope directives
+        # to an author warning category. Keep all other author diagnostics fatal.
+        $shadercArguments += '-Wno-error=non-target-directive'
+    }
     if ($IsMacOS)
     {
         $shadercArguments += @(

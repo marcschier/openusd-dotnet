@@ -87,7 +87,7 @@
     },
     {
       "path": "eng/build-vulkan-sdk.ps1",
-      "sha256": "b16ee6a1788aee6d2ec1a7bf0ecb326d0f9868d878d6056c21e919323899fc7e"
+      "sha256": "738e82b54a8e22e2329d8e206b38618b47f4482129b1741886f1dcb4e152501c"
     },
     {
       "path": "eng/cesium-sdk-artifact.py",
