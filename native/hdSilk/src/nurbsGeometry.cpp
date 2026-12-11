@@ -63,6 +63,7 @@ struct Scanline
 {
     double parameter = 0.0;
     bool required = false;
+    bool boundary = false;
 };
 
 struct TrimLoop
@@ -1699,7 +1700,7 @@ bool BuildTrimmedPatchLayout(
     {
         for (const Point2& point : loop.points)
         {
-            yBreaks.push_back({point.y, !point.axisAlignedInterior});
+            yBreaks.push_back({point.y, !point.axisAlignedInterior, !point.axisAlignedInterior});
         }
     }
     if (yBreaks.size() > MaxTessellatedPoints)
@@ -1769,15 +1770,21 @@ bool BuildTrimmedPatchLayout(
         if (current.parameter == previous.parameter)
         {
             previous.required = previous.required || current.required;
+            previous.boundary = previous.boundary || current.boundary;
         }
-        else if ((!current.required || !previous.required) &&
+        else if (!(current.boundary && previous.boundary) &&
             std::nextafter(previous.parameter, std::numeric_limits<double>::infinity()) ==
                 current.parameter)
         {
-            // Only generated refinement rows may merge; distinct boundary rows remain.
-            if (current.required)
+            // A generated row can round to an adjacent boundary or axis sample. Preserve
+            // a true boundary row, but do not create an unresolvable one-ULP band.
+            if (current.boundary || (!previous.boundary && current.required))
             {
                 previous = current;
+            }
+            else
+            {
+                previous.required = previous.required || current.required;
             }
         }
         else
