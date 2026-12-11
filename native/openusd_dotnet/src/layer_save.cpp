@@ -10,6 +10,10 @@
 #include "pxr/usd/sdf/notice.h"
 #include "pxr/base/vt/value.h"
 
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wkeyword-macro"
+#endif
 #define protected public
 #include "pxr/usd/sdf/layerStateDelegate.h"
 #undef protected
@@ -17,6 +21,9 @@
 #define private public
 #include "pxr/usd/sdf/layer.h"
 #undef private
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
