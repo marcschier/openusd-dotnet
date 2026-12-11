@@ -159,7 +159,7 @@
     },
     {
       "path": "eng/run-viewer.ps1",
-      "sha256": "59f9a77b57ea2c37ba1c156b0baf45dc681fbe5e5c699e0c3a357f5776336285"
+      "sha256": "5658173c0b55028eccdd81046c5b725f14a786d2062be2bf8eac6a1bc7889101"
     },
     {
       "path": "eng/run-windows-native-tests.ps1",

@@ -63,15 +63,18 @@ switch ($Demo)
     {
         $source = $RobotAssetPath
         $targetPath = '/Robot/Base/J1/J2'
+        $cameraPath = '/World/DemoCamera'
     }
     'robot-wrist'
     {
         $source = $RobotAssetPath
         $targetPath = '/Robot/Base/J1/J2/J3/J4/J5'
+        $cameraPath = '/World/DemoCamera'
     }
     'robot-whole'
     {
         $source = $RobotAssetPath
+        $cameraPath = '/World/DemoCamera'
     }
 }
 
@@ -129,6 +132,8 @@ $camera = if ([string]::IsNullOrWhiteSpace($cameraPath))
 }
 else
 {
+    if ($Demo -eq 'warehouse-whole')
+    {
 @"
 
     def Camera "DemoCamera"
@@ -146,6 +151,27 @@ else
         uniform token[] xformOpOrder = ["xformOp:transform:demoCamera"]
     }
 "@
+    }
+    else
+    {
+@"
+
+    def Camera "DemoCamera"
+    {
+        token projection = "perspective"
+        float horizontalAperture = 24
+        float verticalAperture = 18
+        float focalLength = 21.727922061357855
+        float2 clippingRange = (0.05, 30)
+        matrix4d xformOp:transform:demoCamera = (
+            (0.86047538903890131, 0.50949200666777061, 0, 0),
+            (-0.158938182243305, 0.26842893001091506, 0.95009713385442296, 0),
+            (0.48406689525678731, -0.81753520087812959, 0.3119542213877074, 0),
+            (2.7999999999999998, -3.7999999999999998, 2.2000000000000002, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform:demoCamera"]
+    }
+"@
+    }
 }
 
 $output = [IO.Path]::GetFullPath($OutputRoot)
