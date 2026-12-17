@@ -104,7 +104,7 @@ jobs:
           dotnet-version: |
             8.0.428
             9.0.321
-            10.0.404
+            10.0.405
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -453,7 +453,7 @@ jobs:
           ./eng/report-validated-checkout.ps1 -Label 'viewer-distribution.yml smoke job'
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Install Linux viewer smoke prerequisites
         if: matrix.rid == 'linux-x64'
         shell: bash

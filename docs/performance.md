@@ -30,7 +30,7 @@ resource plan rather than wall-clock time.
 
 ## Run the repository performance workflow
 
-The workflow requires .NET SDK `10.0.404`.
+The workflow requires .NET SDK `10.0.405`.
 
 Run the default smoke:
 

@@ -236,7 +236,7 @@ jobs:
           dotnet-version: |
             8.0.428
             9.0.321
-            10.0.404
+            10.0.405
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
