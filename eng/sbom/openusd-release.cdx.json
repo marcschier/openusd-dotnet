@@ -23,7 +23,7 @@
     "properties": [
       {
         "name": "openusd:input:Directory.Packages.props:sha256",
-        "value": "46dcc5e560b04f7734ca5d9a426959d87583ed7a5b1926a4a050a9ff8e143588"
+        "value": "51c1c9e399a2812a6a3cbc34c6eb6e864d14ddf59ca52e093099286a92264172"
       },
       {
         "name": "openusd:input:eng/cesium.lock.json:sha256",
@@ -115,7 +115,7 @@
       },
       {
         "name": "openusd:input:global.json:sha256",
-        "value": "783f63b7778c6d0f119d0c12edeb60e8c930cc0cb0538d35e211ce64746d8138"
+        "value": "a2aca09b40eac30654db5f6cce40fe321d41e960a86549d572034cd8245583a3"
       },
       {
         "name": "openusd:input:version.json:sha256",
@@ -143,7 +143,7 @@
         },
         {
           "name": "openusd:unresolved",
-          "value": "Exact runtime pack patch is selected by the pinned .NET SDK during restore; the repository pins SDK 10.0.404 but does not record the restored runtime pack version."
+          "value": "Exact runtime pack patch is selected by the pinned .NET SDK during restore; the repository pins SDK 10.0.405 but does not record the restored runtime pack version."
         }
       ]
     },
@@ -1287,8 +1287,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia",
       "name": "Avalonia",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1300,8 +1300,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Desktop",
       "name": "Avalonia.Desktop",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Desktop@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Desktop@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1313,8 +1313,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Fonts.Inter",
       "name": "Avalonia.Fonts.Inter",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1326,8 +1326,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Headless",
       "name": "Avalonia.Headless",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Headless@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Headless@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1339,8 +1339,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Themes.Fluent",
       "name": "Avalonia.Themes.Fluent",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1352,8 +1352,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Wayland",
       "name": "Avalonia.Wayland",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Wayland@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Wayland@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1378,8 +1378,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Google.Protobuf",
       "name": "Google.Protobuf",
-      "version": "3.36.2",
-      "purl": "pkg:nuget/Google.Protobuf@3.36.2",
+      "version": "3.37.0",
+      "purl": "pkg:nuget/Google.Protobuf@3.37.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1417,8 +1417,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Grpc.Tools",
       "name": "Grpc.Tools",
-      "version": "2.85.0",
-      "purl": "pkg:nuget/Grpc.Tools@2.85.0",
+      "version": "2.86.0",
+      "purl": "pkg:nuget/Grpc.Tools@2.86.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1456,8 +1456,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Microsoft.Extensions.Hosting",
       "name": "Microsoft.Extensions.Hosting",
-      "version": "10.0.15",
-      "purl": "pkg:nuget/Microsoft.Extensions.Hosting@10.0.15",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Extensions.Hosting@10.0.16",
       "properties": [
         {
           "name": "openusd:source",
@@ -1495,8 +1495,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:ModelContextProtocol",
       "name": "ModelContextProtocol",
-      "version": "2.4.0",
-      "purl": "pkg:nuget/ModelContextProtocol@2.4.0",
+      "version": "2.4.1",
+      "purl": "pkg:nuget/ModelContextProtocol@2.4.1",
       "properties": [
         {
           "name": "openusd:source",
@@ -1521,8 +1521,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Roslynator.Analyzers",
       "name": "Roslynator.Analyzers",
-      "version": "5.0.1",
-      "purl": "pkg:nuget/Roslynator.Analyzers@5.0.1",
+      "version": "5.1.0",
+      "purl": "pkg:nuget/Roslynator.Analyzers@5.1.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1534,8 +1534,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Roslynator.Formatting.Analyzers",
       "name": "Roslynator.Formatting.Analyzers",
-      "version": "5.0.1",
-      "purl": "pkg:nuget/Roslynator.Formatting.Analyzers@5.0.1",
+      "version": "5.1.0",
+      "purl": "pkg:nuget/Roslynator.Formatting.Analyzers@5.1.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1664,8 +1664,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:System.IO.Hashing",
       "name": "System.IO.Hashing",
-      "version": "10.0.15",
-      "purl": "pkg:nuget/System.IO.Hashing@10.0.15",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/System.IO.Hashing@10.0.16",
       "properties": [
         {
           "name": "openusd:source",
@@ -1677,8 +1677,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:TUnit",
       "name": "TUnit",
-      "version": "1.85.0",
-      "purl": "pkg:nuget/TUnit@1.85.0",
+      "version": "1.95.2",
+      "purl": "pkg:nuget/TUnit@1.95.2",
       "properties": [
         {
           "name": "openusd:source",

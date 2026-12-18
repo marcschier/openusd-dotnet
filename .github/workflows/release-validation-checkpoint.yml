@@ -178,7 +178,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: steps.diagnostic.outputs.compatible == 'true'
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Download verified shader receipts
         if: steps.diagnostic.outputs.compatible == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -563,7 +563,7 @@ jobs:
           dotnet-version: |
             8.0.428
             9.0.321
-            10.0.404
+            10.0.405
       - name: Build package tests
         shell: pwsh
         run: |
@@ -632,7 +632,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Build capture tests
         shell: pwsh
         run: |
@@ -895,7 +895,7 @@ jobs:
           path: .
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Build primitive transport test
         shell: pwsh
         run: |
@@ -1005,7 +1005,7 @@ jobs:
           path: .
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Build D3D12 conformance tests
         shell: pwsh
         run: |
@@ -1134,7 +1134,7 @@ jobs:
           path: .
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Build Windows conformance reproducers
         id: windows_conformance_build
         shell: pwsh
@@ -1565,7 +1565,7 @@ jobs:
             -OutputRoot eng/shaders/out/release-validation-metal
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Build Metal primitive transport
         shell: pwsh
         run: |
@@ -1677,7 +1677,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 10.0.405
       - name: Validate Metal payload identity
         shell: pwsh
         env:
