@@ -95,9 +95,9 @@ if (-not (Test-Path -LiteralPath $dotnet -PathType Leaf))
     $dotnet = $hostCommand.Source
 }
 $sdk = & $dotnet --version
-if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -ne '10.0.404')
+if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -ne '11.0.101')
 {
-    throw 'Viewer workflows require the repository-pinned .NET SDK 10.0.404.'
+    throw 'Viewer workflows require the repository-pinned .NET SDK 11.0.101.'
 }
 
 function Get-FileRecords

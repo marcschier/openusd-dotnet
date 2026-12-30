@@ -2,7 +2,7 @@ name: RHI Linux NativeAOT
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
     paths:
       - 'src/OpenUsd.Rendering/**'
       - 'src/OpenUsd.Rendering.Silk*/**'
@@ -10,7 +10,7 @@ on:
       - 'tests/OpenUsd.Rendering.ConformanceTests/VulkanCompositionPresentationTests.cs'
       - '.github/workflows/rhi-linux-aot.yml'
   pull_request:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
     paths:
       - 'src/OpenUsd.Rendering/**'
       - 'src/OpenUsd.Rendering.Silk*/**'
@@ -31,7 +31,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: |-
+            10.0.404
+            11.0.101
       - name: Install NativeAOT prerequisites
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
       - name: Publish RHI probe

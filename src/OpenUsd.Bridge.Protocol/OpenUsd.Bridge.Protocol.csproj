@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Bridge.Protocol</AssemblyName>
     <RootNamespace>OpenUsd.Bridge.Protocol</RootNamespace>
     <Description>Transport-neutral openusd.bridge.v1 wire model for the optional Omniverse bridge: a versioned protobuf contract, bounded encoders and decoders for OpenUsd.LiveAuthoring snapshots, deltas, acknowledgements, and health, plus version and capability negotiation. Carries no networking dependency and no NVIDIA component.</Description>

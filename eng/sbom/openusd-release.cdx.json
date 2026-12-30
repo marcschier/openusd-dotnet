@@ -15,15 +15,15 @@
     },
     "component": {
       "type": "application",
-      "bom-ref": "pkg:nuget/OpenUsd@0.18.0-alpha",
+      "bom-ref": "pkg:nuget/OpenUsd@0.19.0-alpha",
       "name": "OpenUsd release artifacts",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd@0.18.0-alpha"
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd@0.19.0-alpha"
     },
     "properties": [
       {
         "name": "openusd:input:Directory.Packages.props:sha256",
-        "value": "16262a3d1f8333151e7f10c1af81d9e771faf7ec9cf1508530765908b93e48c1"
+        "value": "af71db2aa07ba8d4a07b19f128b74ba8d98c9548e566bf94aba39089a83bd32d"
       },
       {
         "name": "openusd:input:eng/cesium.lock.json:sha256",
@@ -35,7 +35,7 @@
       },
       {
         "name": "openusd:input:eng/generate-sbom.py:sha256",
-        "value": "0249e068e3307703c7c331e6c58e284c7c45e652e88365d1ce3df42c0fad1882"
+        "value": "a2042b934c91482bdf2451c3036b016350fd2691d8502b0ae40b157753b1087c"
       },
       {
         "name": "openusd:input:eng/mdl.lock.json:sha256",
@@ -115,11 +115,11 @@
       },
       {
         "name": "openusd:input:global.json:sha256",
-        "value": "783f63b7778c6d0f119d0c12edeb60e8c930cc0cb0538d35e211ce64746d8138"
+        "value": "831254ed3942f6c96c4471c3f485154cd1e206add01a0860bb2064df4e26a389"
       },
       {
         "name": "openusd:input:version.json:sha256",
-        "value": "49f0a138a4c98c3c3478e46a422aed40355a43f67576919412a2f1eee377ff91"
+        "value": "f45f963cd2e0f4ad499cdb2a050203133c2c7b74dab9ec71d7d1aab2ce5f1cfe"
       },
       {
         "name": "openusd:scope",
@@ -143,7 +143,7 @@
         },
         {
           "name": "openusd:unresolved",
-          "value": "Exact runtime pack patch is selected by the pinned .NET SDK during restore; the repository pins SDK 10.0.404 but does not record the restored runtime pack version."
+          "value": "Exact runtime pack patch is selected by the pinned .NET SDK during restore; the repository pins SDK 11.0.101 but does not record the restored runtime pack version."
         }
       ]
     },
@@ -1287,8 +1287,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia",
       "name": "Avalonia",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1300,8 +1300,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Desktop",
       "name": "Avalonia.Desktop",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Desktop@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Desktop@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1313,8 +1313,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Fonts.Inter",
       "name": "Avalonia.Fonts.Inter",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1326,8 +1326,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Headless",
       "name": "Avalonia.Headless",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Headless@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Headless@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1339,8 +1339,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Themes.Fluent",
       "name": "Avalonia.Themes.Fluent",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1352,8 +1352,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Wayland",
       "name": "Avalonia.Wayland",
-      "version": "12.1.6",
-      "purl": "pkg:nuget/Avalonia.Wayland@12.1.6",
+      "version": "12.2.2",
+      "purl": "pkg:nuget/Avalonia.Wayland@12.2.2",
       "properties": [
         {
           "name": "openusd:source",
@@ -1378,8 +1378,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Google.Protobuf",
       "name": "Google.Protobuf",
-      "version": "3.36.2",
-      "purl": "pkg:nuget/Google.Protobuf@3.36.2",
+      "version": "3.37.1",
+      "purl": "pkg:nuget/Google.Protobuf@3.37.1",
       "properties": [
         {
           "name": "openusd:source",
@@ -1417,8 +1417,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Grpc.Tools",
       "name": "Grpc.Tools",
-      "version": "2.85.0",
-      "purl": "pkg:nuget/Grpc.Tools@2.85.0",
+      "version": "2.86.0",
+      "purl": "pkg:nuget/Grpc.Tools@2.86.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1454,10 +1454,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:Microsoft.Extensions.Hosting",
+      "bom-ref": "nuget-dependency:Microsoft.Extensions.Hosting@10.0.16",
       "name": "Microsoft.Extensions.Hosting",
-      "version": "10.0.15",
-      "purl": "pkg:nuget/Microsoft.Extensions.Hosting@10.0.15",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Extensions.Hosting@10.0.16",
       "properties": [
         {
           "name": "openusd:source",
@@ -1467,10 +1467,36 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub",
+      "bom-ref": "nuget-dependency:Microsoft.Extensions.Hosting@11.0.1",
+      "name": "Microsoft.Extensions.Hosting",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/Microsoft.Extensions.Hosting@11.0.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
       "name": "Microsoft.SourceLink.GitHub",
-      "version": "10.0.404",
-      "purl": "pkg:nuget/Microsoft.SourceLink.GitHub@10.0.404",
+      "version": "10.0.405",
+      "purl": "pkg:nuget/Microsoft.SourceLink.GitHub@10.0.405",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
+      "name": "Microsoft.SourceLink.GitHub",
+      "version": "11.0.101",
+      "purl": "pkg:nuget/Microsoft.SourceLink.GitHub@11.0.101",
       "properties": [
         {
           "name": "openusd:source",
@@ -1493,10 +1519,23 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:ModelContextProtocol",
+      "bom-ref": "nuget-dependency:ModelContextProtocol@2.4.1",
       "name": "ModelContextProtocol",
-      "version": "2.4.0",
-      "purl": "pkg:nuget/ModelContextProtocol@2.4.0",
+      "version": "2.4.1",
+      "purl": "pkg:nuget/ModelContextProtocol@2.4.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:ModelContextProtocol@2.5.0",
+      "name": "ModelContextProtocol",
+      "version": "2.5.0",
+      "purl": "pkg:nuget/ModelContextProtocol@2.5.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1521,8 +1560,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Roslynator.Analyzers",
       "name": "Roslynator.Analyzers",
-      "version": "5.0.1",
-      "purl": "pkg:nuget/Roslynator.Analyzers@5.0.1",
+      "version": "5.1.1",
+      "purl": "pkg:nuget/Roslynator.Analyzers@5.1.1",
       "properties": [
         {
           "name": "openusd:source",
@@ -1534,8 +1573,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Roslynator.Formatting.Analyzers",
       "name": "Roslynator.Formatting.Analyzers",
-      "version": "5.0.1",
-      "purl": "pkg:nuget/Roslynator.Formatting.Analyzers@5.0.1",
+      "version": "5.1.1",
+      "purl": "pkg:nuget/Roslynator.Formatting.Analyzers@5.1.1",
       "properties": [
         {
           "name": "openusd:source",
@@ -1662,10 +1701,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:System.IO.Hashing",
+      "bom-ref": "nuget-dependency:System.IO.Hashing@10.0.16",
       "name": "System.IO.Hashing",
-      "version": "10.0.15",
-      "purl": "pkg:nuget/System.IO.Hashing@10.0.15",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/System.IO.Hashing@10.0.16",
       "properties": [
         {
           "name": "openusd:source",
@@ -1675,7 +1714,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:System.IO.Pipelines",
+      "bom-ref": "nuget-dependency:System.IO.Hashing@11.0.1",
+      "name": "System.IO.Hashing",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/System.IO.Hashing@11.0.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:System.IO.Pipelines@10.0.16",
       "name": "System.IO.Pipelines",
       "version": "10.0.16",
       "purl": "pkg:nuget/System.IO.Pipelines@10.0.16",
@@ -1688,7 +1740,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:System.Text.Encodings.Web",
+      "bom-ref": "nuget-dependency:System.IO.Pipelines@11.0.1",
+      "name": "System.IO.Pipelines",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/System.IO.Pipelines@11.0.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:System.Text.Encodings.Web@10.0.16",
       "name": "System.Text.Encodings.Web",
       "version": "10.0.16",
       "purl": "pkg:nuget/System.Text.Encodings.Web@10.0.16",
@@ -1701,7 +1766,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:System.Text.Json",
+      "bom-ref": "nuget-dependency:System.Text.Encodings.Web@11.0.1",
+      "name": "System.Text.Encodings.Web",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/System.Text.Encodings.Web@11.0.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-dependency:System.Text.Json@10.0.16",
       "name": "System.Text.Json",
       "version": "10.0.16",
       "purl": "pkg:nuget/System.Text.Json@10.0.16",
@@ -1714,10 +1792,23 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-dependency:System.Text.Json@11.0.1",
+      "name": "System.Text.Json",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/System.Text.Json@11.0.1",
+      "properties": [
+        {
+          "name": "openusd:source",
+          "value": "Directory.Packages.props"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-dependency:TUnit",
       "name": "TUnit",
-      "version": "1.85.0",
-      "purl": "pkg:nuget/TUnit@1.85.0",
+      "version": "1.96.0",
+      "purl": "pkg:nuget/TUnit@1.96.0",
       "properties": [
         {
           "name": "openusd:source",
@@ -1729,8 +1820,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd",
       "name": "OpenUsd",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1742,8 +1833,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Bridge.Grpc",
       "name": "OpenUsd.Bridge.Grpc",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Bridge.Grpc@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Bridge.Grpc@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1755,8 +1846,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Bridge.Protocol",
       "name": "OpenUsd.Bridge.Protocol",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Bridge.Protocol@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Bridge.Protocol@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1768,8 +1859,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Cesium",
       "name": "OpenUsd.Cesium",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Cesium@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Cesium@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1781,8 +1872,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Interop",
       "name": "OpenUsd.Interop",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Interop@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Interop@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1794,8 +1885,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.LiveAuthoring",
       "name": "OpenUsd.LiveAuthoring",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.LiveAuthoring@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.LiveAuthoring@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1807,8 +1898,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Mcp.Tool",
       "name": "OpenUsd.Mcp.Tool",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Mcp.Tool@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Mcp.Tool@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1820,8 +1911,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Physics",
       "name": "OpenUsd.Physics",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Physics@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Physics@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1833,8 +1924,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering",
       "name": "OpenUsd.Rendering",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1846,8 +1937,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Physics",
       "name": "OpenUsd.Rendering.Physics",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Physics@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Physics@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1859,8 +1950,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Silk",
       "name": "OpenUsd.Rendering.Silk",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Silk@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Silk@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1872,8 +1963,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Silk.D3D12",
       "name": "OpenUsd.Rendering.Silk.D3D12",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.D3D12@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.D3D12@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1885,8 +1976,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Silk.Metal",
       "name": "OpenUsd.Rendering.Silk.Metal",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.Metal@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.Metal@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1898,8 +1989,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Silk.Vulkan",
       "name": "OpenUsd.Rendering.Silk.Vulkan",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.Vulkan@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Silk.Vulkan@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1911,8 +2002,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Rendering.Storm",
       "name": "OpenUsd.Rendering.Storm",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Rendering.Storm@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Rendering.Storm@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1924,8 +2015,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Cesium",
       "name": "OpenUsd.Runtime.Cesium",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1937,8 +2028,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Cesium.linux-x64",
       "name": "OpenUsd.Runtime.Cesium.linux-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.linux-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.linux-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1950,8 +2041,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Cesium.osx-arm64",
       "name": "OpenUsd.Runtime.Cesium.osx-arm64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.osx-arm64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.osx-arm64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1963,8 +2054,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Cesium.win-x64",
       "name": "OpenUsd.Runtime.Cesium.win-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.win-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Cesium.win-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1976,8 +2067,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Core",
       "name": "OpenUsd.Runtime.Core",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Core@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Core@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -1989,8 +2080,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Core.linux-x64",
       "name": "OpenUsd.Runtime.Core.linux-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Core.linux-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Core.linux-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2002,8 +2093,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Core.osx-arm64",
       "name": "OpenUsd.Runtime.Core.osx-arm64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Core.osx-arm64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Core.osx-arm64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2015,8 +2106,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Core.win-x64",
       "name": "OpenUsd.Runtime.Core.win-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Core.win-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Core.win-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2028,8 +2119,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Imaging",
       "name": "OpenUsd.Runtime.Imaging",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2041,8 +2132,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Imaging.linux-x64",
       "name": "OpenUsd.Runtime.Imaging.linux-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.linux-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.linux-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2054,8 +2145,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Imaging.osx-arm64",
       "name": "OpenUsd.Runtime.Imaging.osx-arm64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.osx-arm64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.osx-arm64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2067,8 +2158,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Imaging.win-x64",
       "name": "OpenUsd.Runtime.Imaging.win-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.win-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Imaging.win-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2080,8 +2171,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Physics",
       "name": "OpenUsd.Runtime.Physics",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Physics@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Physics@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2093,8 +2184,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Physics.linux-x64",
       "name": "OpenUsd.Runtime.Physics.linux-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Physics.linux-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Physics.linux-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2106,8 +2197,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Runtime.Physics.win-x64",
       "name": "OpenUsd.Runtime.Physics.win-x64",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Runtime.Physics.win-x64@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Runtime.Physics.win-x64@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2119,8 +2210,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Viewer",
       "name": "OpenUsd.Viewer",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Viewer@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Viewer@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -2132,8 +2223,8 @@
       "type": "library",
       "bom-ref": "nuget:OpenUsd.Viewer.Bridge.Grpc",
       "name": "OpenUsd.Viewer.Bridge.Grpc",
-      "version": "0.18.0-alpha",
-      "purl": "pkg:nuget/OpenUsd.Viewer.Bridge.Grpc@0.18.0-alpha",
+      "version": "0.19.0-alpha",
+      "purl": "pkg:nuget/OpenUsd.Viewer.Bridge.Grpc@0.19.0-alpha",
       "properties": [
         {
           "name": "openusd:release-artifact",
@@ -3029,7 +3120,7 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:nuget/OpenUsd@0.18.0-alpha",
+      "ref": "pkg:nuget/OpenUsd@0.19.0-alpha",
       "dependsOn": [
         "nuget:OpenUsd",
         "nuget:OpenUsd.Interop",
@@ -3076,10 +3167,13 @@
         "nuget-dependency:Grpc.Tools",
         "nuget-dependency:Microsoft.CodeAnalysis.PublicApiAnalyzers",
         "nuget-dependency:Microsoft.Direct3D.DXC",
-        "nuget-dependency:Microsoft.Extensions.Hosting",
-        "nuget-dependency:Microsoft.SourceLink.GitHub",
+        "nuget-dependency:Microsoft.Extensions.Hosting@10.0.16",
+        "nuget-dependency:Microsoft.Extensions.Hosting@11.0.1",
+        "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
+        "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
         "nuget-dependency:Microsoft.Testing.Extensions.CodeCoverage",
-        "nuget-dependency:ModelContextProtocol",
+        "nuget-dependency:ModelContextProtocol@2.4.1",
+        "nuget-dependency:ModelContextProtocol@2.5.0",
         "nuget-dependency:Nerdbank.GitVersioning",
         "nuget-dependency:Roslynator.Analyzers",
         "nuget-dependency:Roslynator.Formatting.Analyzers",
@@ -3092,10 +3186,14 @@
         "nuget-dependency:Silk.NET.Vulkan",
         "nuget-dependency:Silk.NET.Vulkan.Loader.Native",
         "nuget-dependency:Stride.Dependencies.SwiftShader",
-        "nuget-dependency:System.IO.Hashing",
-        "nuget-dependency:System.IO.Pipelines",
-        "nuget-dependency:System.Text.Encodings.Web",
-        "nuget-dependency:System.Text.Json",
+        "nuget-dependency:System.IO.Hashing@10.0.16",
+        "nuget-dependency:System.IO.Hashing@11.0.1",
+        "nuget-dependency:System.IO.Pipelines@10.0.16",
+        "nuget-dependency:System.IO.Pipelines@11.0.1",
+        "nuget-dependency:System.Text.Encodings.Web@10.0.16",
+        "nuget-dependency:System.Text.Encodings.Web@11.0.1",
+        "nuget-dependency:System.Text.Json@10.0.16",
+        "nuget-dependency:System.Text.Json@11.0.1",
         "nuget-dependency:TUnit",
         "dotnet-runtime:Microsoft.NETCore.App",
         "native:OpenUSD",
@@ -3356,11 +3454,19 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:Microsoft.Extensions.Hosting",
+      "ref": "nuget-dependency:Microsoft.Extensions.Hosting@10.0.16",
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub",
+      "ref": "nuget-dependency:Microsoft.Extensions.Hosting@11.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
       "dependsOn": []
     },
     {
@@ -3368,7 +3474,11 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:ModelContextProtocol",
+      "ref": "nuget-dependency:ModelContextProtocol@2.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:ModelContextProtocol@2.5.0",
       "dependsOn": []
     },
     {
@@ -3420,19 +3530,35 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:System.IO.Hashing",
+      "ref": "nuget-dependency:System.IO.Hashing@10.0.16",
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:System.IO.Pipelines",
+      "ref": "nuget-dependency:System.IO.Hashing@11.0.1",
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:System.Text.Encodings.Web",
+      "ref": "nuget-dependency:System.IO.Pipelines@10.0.16",
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:System.Text.Json",
+      "ref": "nuget-dependency:System.IO.Pipelines@11.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Encodings.Web@10.0.16",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Encodings.Web@11.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Json@10.0.16",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-dependency:System.Text.Json@11.0.1",
       "dependsOn": []
     },
     {

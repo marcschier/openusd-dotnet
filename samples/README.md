@@ -17,7 +17,7 @@ as a supported package, not here.
 
 ## Prerequisites and native runtime
 
-- .NET SDK 10.0.404. `global.json` rejects other SDK versions.
+- .NET SDK 11.0.101. `global.json` rejects other SDK versions.
 - A native runtime that matches the host process RID and the managed package version.
 - A native toolchain when building the native runtime from source.
 - A platform NativeAOT toolchain when publishing. On Windows, use an x64 Visual Studio developer shell.
@@ -74,9 +74,9 @@ $nativePaths = @(
 )
 $env:PATH = ($nativePaths + $env:PATH) -join [IO.Path]::PathSeparator
 $env:PXR_PLUGINPATH_NAME = "$PWD\native\install\win-x64\lib\usd"
-dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -- `
+dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0 -- `
     artifacts\samples\hello-stage.usda
-dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release
+dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0
 ```
 
 Use the equivalent native install and loader variable for `linux-x64` (`LD_LIBRARY_PATH`) or
@@ -87,11 +87,11 @@ Use the equivalent native install and loader variable for `linux-x64` (`LD_LIBRA
 The repository projects use `ProjectReference` so changes to `src/OpenUsd` are tested immediately.
 To validate package consumption, first build the packages into a repository-local feed:
 
-The example uses `0.18.0-alpha` packages built from the matching source.
+The example uses `0.19.0-alpha` packages built from the matching source.
 
 ```xml
 <PropertyGroup>
-  <OpenUsdPackageVersion>0.18.0-alpha</OpenUsdPackageVersion>
+  <OpenUsdPackageVersion>0.19.0-alpha</OpenUsdPackageVersion>
 </PropertyGroup>
 <ItemGroup>
   <PackageReference Include="OpenUsd" Version="$(OpenUsdPackageVersion)" />
@@ -137,9 +137,9 @@ HelloStage can be published directly with `PublishAot`. The live-authoring execu
 `AotSample` switch. Run these Windows commands from an x64 Visual Studio developer shell:
 
 ```powershell
-dotnet publish samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -r win-x64 `
+dotnet publish samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0 -r win-x64 `
     -p:PublishAot=true -o artifacts\samples\hello-stage-aot
-dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release `
+dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0 `
     -r win-x64 -p:AotSample=true -o artifacts\samples\live-authoring-aot
 ```
 
@@ -148,7 +148,7 @@ libraries on the loader path and register the USD plugin tree, or consume the ma
 
 ## Troubleshooting
 
-- SDK selection failure: install 10.0.404 with `.\eng\install-dotnet.ps1`.
+- SDK selection failure: install 11.0.101 with `.\eng\install-dotnet.ps1`.
 - `DllNotFoundException`: the matching Core runtime is absent from the app or native loader path.
 - `BadImageFormatException`: the native architecture or RID does not match the process.
 - File-format or plugin errors: stage `usd/plugInfo.json`, or set `PXR_PLUGINPATH_NAME` for a source run.

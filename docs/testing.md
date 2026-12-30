@@ -4,8 +4,8 @@ Use this guide to choose the smallest local gate for a change and to understand 
 workflows combine managed, native, shader, package, render, and performance evidence for release.
 
 Managed CI, package execution, release packing and Viewer distribution install exact
-SDKs `8.0.428`, `9.0.321` and `10.0.404`. The first two supply the .NET 8 and .NET 9
-test runtimes; `global.json` still selects SDK `10.0.404` for repository builds.
+SDKs `8.0.428`, `9.0.321`, `10.0.404`, and `11.0.101`. The older SDKs supply their test
+runtimes and SDK 10.0.404 supports the pinned package-consumer fixture; repository builds use SDK `11.0.101`.
 Keep these installation lists aligned when updating the runtime patches.
 Exact versions avoid floating-channel redirects, and installation errors still fail the job
 rather than skipping framework coverage.
@@ -996,7 +996,7 @@ timings:
   -ArtifactsPath artifacts/performance
 ```
 
-The suite requires .NET SDK 10.0.404 but no native OpenUSD installation. Results include
+The suite requires .NET SDK 11.0.101 but no native OpenUSD installation. Results include
 BenchmarkDotNet Markdown, CSV, and full JSON reports under the selected artifact directory.
 
 The curated Storm/hdSilk parity capture remains the render gate for the 25 scene set. In addition to
@@ -3028,9 +3028,9 @@ a spike/back-compatibility probe against vendored source.
 Use complementary checks for final acceptance:
 
 ```powershell
-dotnet run --project tests\OpenUsd.LiveAuthoring.Tests\OpenUsd.LiveAuthoring.Tests.csproj `
+dotnet run --project tests\OpenUsd.LiveAuthoring.Tests\OpenUsd.LiveAuthoring.Tests.csproj -f net10.0 `
     -f net10.0 -c Release --no-launch-profile
-dotnet run --project tests\OpenUsd.Package.Tests\OpenUsd.Package.Tests.csproj `
+dotnet run --project tests\OpenUsd.Package.Tests\OpenUsd.Package.Tests.csproj -f net10.0 `
     -f net10.0 -c Release --no-launch-profile -- `
     --treenode-filter '/*/*/RuntimePackageTests/PackageOnlyPumpSpikeAppliesOrderedExternalBatches'
 pwsh eng\run-viewer.ps1 -Rid win-x64 -RendererSwitchSoak -SwitchCount 6 -SwitchSoakSeconds 90

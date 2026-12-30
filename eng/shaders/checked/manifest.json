@@ -31,39 +31,39 @@
   "inputs": [
     {
       "path": ".github/workflows/cesium-native.yml",
-      "sha256": "5380bbc4e1fd9bc62d528c54e127d7471fcc4c31ef4803475c892c45803a4241"
+      "sha256": "12136b1919eb595ab7d59e16c13fc9168b83c7e13e26c334d21bce0b3341917e"
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "5e41f3b1eb0544d89938f21a8c79154852bcce447694c20934408e7b3a89ae7a"
+      "sha256": "6d2023369e507a127ca67ae302224cb4445c2004096fcd884faa00c6dae8fcfe"
     },
     {
       "path": ".github/workflows/native.yml",
-      "sha256": "47a61c1e77c0e0dcb7e42a2211eb1d8fa724622c8354116eff536dde16d66517"
+      "sha256": "038469f8047471727c16a55d649057711548566782652fe602d43fc81ff8ed5f"
     },
     {
       "path": ".github/workflows/package.yml",
-      "sha256": "122a0f4016011986e8db32af87c3abcf2aa382a43ccf41edad25f29da85bf288"
+      "sha256": "f479f4ce9361e36194a5468d9a80e4233256a719d0ee42e3ec7536fe736bf2f4"
     },
     {
       "path": ".github/workflows/performance.yml",
-      "sha256": "c2956d37e29393b11a9d54fb23f105422378ccb33e1fc6f48157790af6bcf161"
+      "sha256": "e51abaf4c0a96bc1a690aa6b1a9f8545cc3aedca1a16d842848768109dbed8ac"
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "5555774dcd641fdc5e942ad25f59085ced55301d24ac11853cf0eb6dd14ab079"
+      "sha256": "e5631c8d94d3c05f40fdd5c383e73d3eb07736174bfc23a36ae8811fafe9fc1c"
     },
     {
       "path": ".github/workflows/render.yml",
-      "sha256": "ed2048fdb68a1ddfbe18171f58ea0d1384ab20e8874460ea81ce51f9b3f605ac"
+      "sha256": "6169af64cabc3965cbfb05f265e5ee37afe20c822fc2226be2d7e6b0d2d50c59"
     },
     {
       "path": ".github/workflows/shaders.yml",
-      "sha256": "14bd26987a3fa3c5873e209b4dccf373c8ef542fb37694172d6c2306867bcd4b"
+      "sha256": "92408bf830516deb5b316933cb1294513fd7fe9908fb4fd98b572731a0ce9795"
     },
     {
       "path": ".github/workflows/viewer-distribution.yml",
-      "sha256": "6850efa677dfd9d889aacd9917b0f8fac5d758cfef2540c168ef38d1e30a2f14"
+      "sha256": "45fded647168ca6912d8850835632d77603d140c918b7fb33c44c4292094c618"
     },
     {
       "path": "LICENSE",
@@ -103,7 +103,7 @@
     },
     {
       "path": "eng/generate-sbom.py",
-      "sha256": "0249e068e3307703c7c331e6c58e284c7c45e652e88365d1ce3df42c0fad1882"
+      "sha256": "a2042b934c91482bdf2451c3036b016350fd2691d8502b0ae40b157753b1087c"
     },
     {
       "path": "eng/managed-workflow-reports.ps1",
@@ -155,7 +155,7 @@
     },
     {
       "path": "eng/run-viewer-workflow-tests.ps1",
-      "sha256": "bd5c9a9e7ffd5ee3b75a74437b7347aacecd74f3f8409d2757877b6b53fab3e5"
+      "sha256": "b59ac1179527b1d7a9601acb2897c156178debb4c665de85e0e1aef00dc22710"
     },
     {
       "path": "eng/run-viewer.ps1",
@@ -467,7 +467,7 @@
     },
     {
       "path": "src/OpenUsd.Rendering.Silk.Metal/OpenUsd.Rendering.Silk.Metal.csproj",
-      "sha256": "0df647fad065be49c732ab929b49e4c451bb58fb7802d35c9a82d46ef8ab6e8a"
+      "sha256": "fec53cd10657e65885e218d24d4b7ffa779e18f71833460fc28c7ca7a1b4b512"
     },
     {
       "path": "src/OpenUsd.Rendering.Silk/SilkGraphicsPipeline.cs",

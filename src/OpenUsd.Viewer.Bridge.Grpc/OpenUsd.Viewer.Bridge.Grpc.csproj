@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Viewer.Bridge.Grpc</AssemblyName>
     <RootNamespace>OpenUsd.Viewer.Bridge.Grpc</RootNamespace>
     <Description>Optional integration package that exposes an OpenUsd.Bridge.Grpc session to the OpenUsd Viewer's host-injected bridge seam. The embedding host supplies the coordinator, endpoint, and credential provider programmatically; this adapter never reads, persists, or displays a credential, and the base Viewer package keeps no gRPC or NVIDIA dependency.</Description>

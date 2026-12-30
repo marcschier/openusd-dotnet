@@ -15,7 +15,7 @@ production renderer, persistent authoring tool, OPC UA client, or Pump implement
 
 ## Prerequisites and matching native runtime
 
-- .NET SDK 10.0.404.
+- .NET SDK 11.0.101.
 - The matching Core runtime and USD plugin tree.
 - No Imaging runtime; the fake consumer does not render pixels.
 - A platform NativeAOT toolchain only when publishing.
@@ -42,13 +42,13 @@ $nativePaths = @(
 )
 $env:PATH = ($nativePaths + $env:PATH) -join [IO.Path]::PathSeparator
 $env:PXR_PLUGINPATH_NAME = "$PWD\native\install\win-x64\lib\usd"
-dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release
+dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0
 ```
 
 The optional first argument selects the stage path. Its parent directory must already exist:
 
 ```powershell
-dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj `
+dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -f net10.0 `
     -c Release -- samples\OpenUsd.LiveAuthoring.Sample\bin\Release\net10.0\live-authoring.usda
 ```
 
@@ -117,7 +117,7 @@ The sample uses public managed operations. It does not add a direct native call 
 Publish for the target RID. On Windows, run this from an x64 Visual Studio developer shell:
 
 ```powershell
-dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release `
+dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0 `
     -r win-x64 -p:AotSample=true -o artifacts\samples\live-authoring-aot
 & .\artifacts\samples\live-authoring-aot\OpenUsd.LiveAuthoring.Sample.exe
 ```

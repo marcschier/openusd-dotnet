@@ -32,7 +32,7 @@ from such a failure lives in `LiveAuthoringSessionCoordinator`, which moves the 
 
 ## Prerequisites and matching native runtime
 
-- .NET SDK 10.0.404.
+- .NET SDK 11.0.101.
 - No native runtime for a managed build or queue/validation/data-model tests.
 - A matching Core runtime when an executable creates or opens a stage.
 - A platform NativeAOT toolchain when publishing an executable.
@@ -71,7 +71,7 @@ This project is a library, so `dotnet run` is not valid. Run the separate execut
 the matching native runtime:
 
 ```powershell
-dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release
+dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0
 ```
 
 See the executable README for exact source-runtime setup and NativeAOT commands.
@@ -275,7 +275,7 @@ use the sibling executable or the external host. On Windows, run the publish com
 Studio developer shell:
 
 ```powershell
-dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release `
+dotnet publish samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0 `
     -r win-x64 -p:AotSample=true -o artifacts\samples\live-authoring-aot
 ```
 

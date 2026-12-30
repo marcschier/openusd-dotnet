@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net11.0</TargetFrameworks>
     <PackageId>OpenUsd.Runtime.Imaging.osx-arm64</PackageId>
     <Description>OpenUSD Hydra, renderer, and hdSilk native runtime resources for macOS Arm64.</Description>
     <PackageTags>openusd;usd;hydra;rendering;native;runtime;macos;arm64</PackageTags>

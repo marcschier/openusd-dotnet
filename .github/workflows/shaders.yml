@@ -4,7 +4,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
     paths:
       - '.github/workflows/shaders.yml'
       - '.github/workflows/performance.yml'
@@ -31,7 +31,7 @@ on:
       - 'tests/OpenUsd.Rendering.ConformanceTests/**'
       - 'tests/OpenUsd.Rendering.Tests/Metal*.cs'
   pull_request:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
     paths:
       - '.github/workflows/shaders.yml'
       - '.github/workflows/performance.yml'

@@ -269,7 +269,7 @@ internal static unsafe partial class SilkNativeImageDecoder
         string asset,
         bool convertSrgbToLinear,
         OpenUsdNativeImageInfo info,
-        Span<byte> errorBytes,
+        ReadOnlySpan<byte> errorBytes,
         byte* error,
         NativeErrorBuffer errorBuffer,
         SilkCpuTextureBudget? budget)
@@ -310,7 +310,7 @@ internal static unsafe partial class SilkNativeImageDecoder
         string asset,
         bool convertSrgbToLinear,
         ref OpenUsdNativeImageInfo info,
-        Span<byte> errorBytes,
+        ReadOnlySpan<byte> errorBytes,
         byte* error,
         SilkCpuTextureBudget? budget)
     {

@@ -26,9 +26,9 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $repoRoot
 
 $sdkVersion = (& dotnet --version).Trim()
-if ($sdkVersion -cne '10.0.404')
+if ($sdkVersion -cne '11.0.101')
 {
-    throw "Performance gates require .NET SDK 10.0.404; found '$sdkVersion'."
+    throw "Performance gates require .NET SDK 11.0.101; found '$sdkVersion'."
 }
 
 $Mode = if ($Mode.Equals('Artifacts', [StringComparison]::OrdinalIgnoreCase))

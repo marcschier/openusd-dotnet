@@ -455,7 +455,10 @@ public sealed class ViewerHostContractTests
                 await releaseCallback.Task;
             },
             CancellationToken.None).AsTask();
-        Task completed = await Task.WhenAny(pickTask, Task.Delay(TestTimeout));
+        using var timeout = new CancellationTokenSource();
+        Task delay = Task.Delay(TestTimeout, timeout.Token);
+        Task completed = await Task.WhenAny(pickTask, delay);
+        timeout.Cancel();
 
         await Assert.That(completed).IsSameReferenceAs(pickTask);
         await Assert.That(pickTask.Result.Status).IsEqualTo(RenderPickStatus.Hit);

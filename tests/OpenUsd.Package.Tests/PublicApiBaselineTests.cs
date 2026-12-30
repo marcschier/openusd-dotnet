@@ -239,8 +239,8 @@ public sealed class PublicApiBaselineTests
         foreach (ProjectContract project in packable)
         {
             string expectedFrameworks = project.Name == "OpenUsd.Mcp"
-                ? "net10.0"
-                : "net8.0;net9.0;net10.0";
+                ? "net10.0;net11.0"
+                : "net8.0;net9.0;net10.0;net11.0";
             await Assert.That(project.TargetFrameworks)
                 .IsEqualTo(expectedFrameworks)
                 .Because(project.Name);

@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net11.0</TargetFrameworks>
     <PackageId>OpenUsd.Runtime.Imaging.linux-x64</PackageId>
     <Description>OpenUSD Hydra, renderer, and hdSilk native runtime resources for Linux x64.</Description>
     <PackageTags>openusd;usd;hydra;rendering;native;runtime;linux;x64</PackageTags>

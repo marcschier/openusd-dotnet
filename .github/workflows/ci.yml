@@ -3,9 +3,9 @@ name: ci
 on:
   workflow_call:
   push:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
   pull_request:
-    branches: [ master, main ]
+    branches: [ master, main, warehouse-physics-mcp-design-cycle ]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
             8.0.428
             9.0.321
             10.0.404
+            11.0.101
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -268,11 +269,13 @@ jobs:
           Xcode-validated shader generation in shaders.yml."
 
   aot-smoke:
-    name: NativeAOT compile (${{ matrix.statusPlatform || matrix.os }})
+    name: NativeAOT compile (${{ matrix.statusPlatform || matrix.os }}${{ matrix.framework == 'net11.0' && ', net11.0' || '' }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        framework: [net10.0, net11.0]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
         include:
           - os: ubuntu-24.04
             statusPlatform: ubuntu-latest
@@ -287,22 +290,22 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: 11.0.101
       - name: Install NativeAOT prerequisites
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
       - name: Publish sample
         run: >
           dotnet publish samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj
-          -c Release -f net10.0 -r ${{ matrix.rid }} -p:PublishAot=true
+          -c Release -f ${{ matrix.framework }} -r ${{ matrix.rid }} -p:PublishAot=true
       - name: Compile native interop probe
         run: >
           dotnet publish tests/OpenUsd.NativeProbe/OpenUsd.NativeProbe.csproj
-          -c Release -f net10.0 -r ${{ matrix.rid }} -p:AotProbe=true
+          -c Release -f ${{ matrix.framework }} -r ${{ matrix.rid }} -p:AotProbe=true
       - name: Run managed NativeAOT safety probe
         shell: pwsh
         run: |
-          $probe = "tests/OpenUsd.NativeProbe/bin/Release/net10.0/${{ matrix.rid }}/publish/OpenUsd.NativeProbe"
+          $probe = "tests/OpenUsd.NativeProbe/bin/Release/${{ matrix.framework }}/${{ matrix.rid }}/publish/OpenUsd.NativeProbe"
           if ($IsWindows) {
             $probe += '.exe'
           }
@@ -313,18 +316,18 @@ jobs:
       - name: Compile hdSilk interop probe
         run: >
           dotnet publish tests/OpenUsd.SilkProbe/OpenUsd.SilkProbe.csproj
-          -c Release -f net10.0 -r ${{ matrix.rid }} -p:AotProbe=true
+          -c Release -f ${{ matrix.framework }} -r ${{ matrix.rid }} -p:AotProbe=true
           -p:OpenUsdRequireMetalShaderLibrary=false
       - name: Publish win-x64 RHI probe
         if: runner.os == 'Windows'
         run: >
           dotnet publish tests/OpenUsd.RhiProbe/OpenUsd.RhiProbe.csproj
-          -c Release -f net10.0 -r win-x64 -p:AotProbe=true
+          -c Release -f ${{ matrix.framework }} -r win-x64 -p:AotProbe=true
       - name: Run win-x64 RHI probe
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $publish = "tests/OpenUsd.RhiProbe/bin/Release/net10.0/win-x64/publish"
+          $publish = "tests/OpenUsd.RhiProbe/bin/Release/${{ matrix.framework }}/win-x64/publish"
           ./eng/run-rhi-probe.ps1 `
             -Rid win-x64 `
             -PublishRoot $publish `
@@ -342,7 +345,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.404
+          dotnet-version: |-
+            10.0.404
+            11.0.101
       - name: Install native runtime prerequisites
         run: >-
           sudo apt-get update &&

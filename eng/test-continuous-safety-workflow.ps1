@@ -63,14 +63,14 @@ foreach ($name in @('ci', 'package', 'release', 'viewer-distribution'))
         '(?m)^ +dotnet-version: \|\r?\n(?<versions>(?: +\d[^\r\n]*\r?\n)+)')
     if ($versions.Count -ne 1 -or
         (($versions[0].Groups['versions'].Value.Trim() -split '\r?\n' |
-            ForEach-Object { $_.Trim() }) -join ',') -cne '8.0.428,9.0.321,10.0.404')
+            ForEach-Object { $_.Trim() }) -join ',') -cne '8.0.428,9.0.321,10.0.404,11.0.101')
     {
-        throw "PinnedFrameworkSdkVersions($name): expected the exact released SDKs for all three target frameworks."
+        throw "PinnedFrameworkSdkVersions($name): expected the exact released SDKs for all four target frameworks."
     }
     Write-Output "PASS PinnedFrameworkSdkVersions($name)"
 }
 
-Assert-Contains $ciWorkflow 'dotnet-version: 10.0.404' 'Managed CI workflow'
+Assert-Contains $ciWorkflow 'dotnet-version: 11.0.101' 'Managed CI workflow'
 Assert-DoesNotContain $ciWorkflow '10.0.x' 'Managed CI workflow'
 Assert-Contains `
     $ciWorkflow `

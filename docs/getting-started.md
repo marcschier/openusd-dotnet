@@ -22,7 +22,7 @@ The full framework, RID, renderer, and feature status is in [Support matrix](sup
 Every repository build requires:
 
 - Git.
-- .NET SDK `10.0.404`, pinned by [`global.json`](../global.json).
+- .NET SDK `11.0.101`, pinned by [`global.json`](../global.json).
 - PowerShell 7 for the cross-platform engineering scripts.
 
 Native builds additionally require the platform toolchain described in
@@ -50,7 +50,7 @@ dotnet --version
 Expected output:
 
 ```text
-10.0.404
+11.0.101
 ```
 
 ## 3. Build the managed baseline
@@ -190,7 +190,7 @@ scheduler-owned stage. Its executable sample requires the matching native runtim
 library path:
 
 ```shell
-dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release
+dotnet run --project samples/OpenUsd.LiveAuthoring.Sample/OpenUsd.LiveAuthoring.Sample.csproj -c Release -f net10.0
 ```
 
 Read [Live authoring](live-authoring.md) for the integration model and the
@@ -220,7 +220,7 @@ hand.
 
 | Symptom | Resolution |
 | --- | --- |
-| SDK selection error | Install or select exactly `10.0.404` |
+| SDK selection error | Install or select exactly `11.0.101` |
 | Native runtime not found | Build the matching RID before native-backed execution |
 | Plugin or schema discovery fails | Use the probe or Viewer staging script; do not flatten resources |
 | `dotnet test` reports zero tests | Use `eng/run-managed-tests.ps1` |

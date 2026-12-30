@@ -210,7 +210,7 @@ public sealed class McpToolPackageTests
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
             await Assert.That(toolFrameworkRoots)
-                .IsEquivalentTo([ToolRoot.TrimEnd('/') + "/"]);
+                .IsEquivalentTo([ToolRoot, "tools/net11.0/any/"]);
 
             await AssertToolSettingsAsync(package);
             await AssertNuspecAsync(package, expectedVersion);

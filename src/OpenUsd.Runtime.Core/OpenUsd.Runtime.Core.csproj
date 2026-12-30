@@ -7,7 +7,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net11.0</TargetFrameworks>
     <PackageId>OpenUsd.Runtime.Core</PackageId>
     <Description>RID-agnostic OpenUSD core native runtime metapackage for win-x64, linux-x64, and osx-arm64.</Description>
     <PackageTags>openusd;usd;native;runtime;windows;linux;macos;x64;arm64</PackageTags>

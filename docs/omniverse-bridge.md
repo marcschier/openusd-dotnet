@@ -598,14 +598,14 @@ stream handshake when the peer honours it, and replaced by the peer's own sessio
 Run them with:
 
 ```shell
-dotnet run --project tests/OpenUsd.Bridge.Tests/OpenUsd.Bridge.Tests.csproj -c Release
-dotnet run --project tests/OpenUsd.Package.Tests/OpenUsd.Package.Tests.csproj -c Release \
+dotnet run --project tests/OpenUsd.Bridge.Tests/OpenUsd.Bridge.Tests.csproj -c Release -f net10.0
+dotnet run --project tests/OpenUsd.Package.Tests/OpenUsd.Package.Tests.csproj -c Release -f net10.0 \
   -- --treenode-filter "/*/*/BridgePackageTests/*"
-dotnet run --project tests/OpenUsd.Package.Tests/OpenUsd.Package.Tests.csproj -c Release \
+dotnet run --project tests/OpenUsd.Package.Tests/OpenUsd.Package.Tests.csproj -c Release -f net10.0 \
   -- --treenode-filter "/*/*/ViewerBridgePackageTests/*"
-dotnet run --project tests/OpenUsd.Viewer.Tests/OpenUsd.Viewer.Tests.csproj -c Release \
+dotnet run --project tests/OpenUsd.Viewer.Tests/OpenUsd.Viewer.Tests.csproj -c Release -f net10.0 \
   -- --treenode-filter "/*/*/ViewerBridgeConnectionTests/*"
-dotnet run --project tests/OpenUsd.Viewer.Tests/OpenUsd.Viewer.Tests.csproj -c Release \
+dotnet run --project tests/OpenUsd.Viewer.Tests/OpenUsd.Viewer.Tests.csproj -c Release -f net10.0 \
   -- --treenode-filter "/*/*/OmniverseViewerBridgeProviderTests/*"
 ```
 

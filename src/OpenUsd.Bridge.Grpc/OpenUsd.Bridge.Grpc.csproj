@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Bridge.Grpc</AssemblyName>
     <RootNamespace>OpenUsd.Bridge.Grpc</RootNamespace>
     <Description>Optional gRPC client adapter for the openusd.bridge.v1 contract: loopback-only by default, mandatory call credentials, bounded deadlines and message sizes, a reconnect and full-resync state machine over LiveAuthoringSessionCoordinator, and a bounded outbound channel for already-authoritative local batches. Carries no NVIDIA component; the Kit-side server is owned separately.</Description>

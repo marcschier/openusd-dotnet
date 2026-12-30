@@ -20,13 +20,13 @@ paths.
 > physics IDs were introduced in `0.12.0-alpha`.
 > Package identities and public APIs may still change before 1.0.
 
-The source targets `0.18.0-alpha`. Until that version is published, build matching packages and
+The source targets `0.19.0-alpha`. Until that version is published, build matching packages and
 configure a local feed using
 [Pack](docs/packaging.md#pack).
 
 ```shell
-dotnet add package OpenUsd --version 0.18.0-alpha
-dotnet add package OpenUsd.Runtime.Core --version 0.18.0-alpha
+dotnet add package OpenUsd --version 0.19.0-alpha
+dotnet add package OpenUsd.Runtime.Core --version 0.19.0-alpha
 ```
 
 `OpenUsd.Runtime.Core` is the RID-agnostic metapackage for `win-x64`, `linux-x64`, and
@@ -74,7 +74,7 @@ and render gates that run before releases. The details and caveats live in
 
 ## 🚀 Start from source
 
-The repository pins .NET SDK `10.0.404`. The managed baseline does not build OpenUSD itself:
+The repository pins .NET SDK `11.0.101`. The managed baseline does not build OpenUSD itself:
 
 ```shell
 git clone https://github.com/marcschier/openusd-dotnet.git
@@ -85,7 +85,7 @@ dotnet build OpenUsd.slnx -c Release
 dotnet build samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0
 ```
 
-`dotnet --version` must print `10.0.404`. If it is unavailable, use `./eng/install-dotnet.ps1` on
+`dotnet --version` must print `11.0.101`. If it is unavailable, use `./eng/install-dotnet.ps1` on
 Windows or `bash ./eng/install-dotnet.sh` on macOS/Linux. Managed projects compile without OpenUSD;
 executing `OpenUsd.HelloStage` requires the matching Core runtime.
 
@@ -179,19 +179,19 @@ All 32 package IDs below ship together in the published `0.17.0-alpha` baseline.
 | `OpenUsd.Runtime.Physics.win-x64` | 8 carrier | Windows PhysX solver shim |
 | `OpenUsd.Runtime.Physics.linux-x64` | 8 carrier | Linux PhysX solver shim |
 
-Runtime projects use `net8.0` as their NuGet asset-carrier TFM; the managed libraries they accompany
-target .NET 8, 9, and 10. Package layout and clean-consumer gates are documented in
+Runtime projects use `net8.0` and `net11.0` as NuGet asset-carrier TFMs; both use the same RID assets.
+The managed libraries target .NET 8, 9, 10, and 11. Package layout and clean-consumer gates are documented in
 [Packaging](docs/packaging.md).
 
 ## 🎯 Target frameworks
 
-| Surface | `net8.0` | `net9.0` | `net10.0` | Notes |
-| --- | :---: | :---: | :---: | --- |
-| Packable managed libraries | ✅ | ✅ | ✅ | AOT, trim, and single-file analyzers enabled |
-| `OpenUsd.LiveAuthoring` | ✅ | ✅ | ✅ | Package-consumer live-authoring adapter |
-| Runtime asset carrier projects | Carrier | — | — | RID assets consumed by supported applications |
-| Viewer, executable samples, probes | — | — | ✅ | Repository development and evidence tools |
-| `OpenUsd.Mcp.Tool` | — | — | ✅ | Framework-dependent `openusd-mcp` command |
+| Surface | `net8.0` | `net9.0` | `net10.0` | `net11.0` | Notes |
+| --- | :---: | :---: | :---: | :---: | --- |
+| Packable managed libraries | ✅ | ✅ | ✅ | ✅ | AOT, trim, and single-file analyzers enabled |
+| `OpenUsd.LiveAuthoring` | ✅ | ✅ | ✅ | ✅ | Package-consumer live-authoring adapter |
+| Runtime asset carrier projects | Carrier | — | — | Carrier | RID assets consumed by supported applications |
+| Viewer app, executable samples, probes | — | — | ✅ | ✅ | Viewer bundles remain on .NET 10 |
+| `OpenUsd.Mcp.Tool` | — | — | ✅ | ✅ | Framework-dependent `openusd-mcp` command |
 
 ## 🖥️ RID and viewer matrix
 
