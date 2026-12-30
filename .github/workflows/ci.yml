@@ -219,6 +219,9 @@ jobs:
             Copy-Item -LiteralPath $reportPath `
               -Destination artifacts/windows-lavapipe-primitive/windows-d3d12-conformance.tunit-report.json
             $env:OPENUSD_VIEWER_CI_DIAGNOSTICS = '1'
+            # Keep generated package projects from importing the checkout's build props.
+            $env:OPENUSD_TEST_WORK_ROOT = 'D:\temp\openusd-ci-${{ github.run_id }}-${{ github.run_attempt }}'
+            New-Item -ItemType Directory -Force -Path $env:OPENUSD_TEST_WORK_ROOT | Out-Null
           }
           ./eng/run-managed-tests.ps1 `
             -Project $projects `

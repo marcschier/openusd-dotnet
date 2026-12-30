@@ -2657,6 +2657,8 @@ package feed and rejects a managed fallback.
 Use a short physical `OPENUSD_TEST_WORK_ROOT` on Windows for that package proof. Long temporary
 roots can push nested MaterialX/shader package paths past 259 characters, causing incomplete
 NuGet extraction and misleading missing-file copy errors; do not suppress those missing assets.
+Use a root outside the checkout for clean-feed fixtures so their generated package projects do not
+inherit the repository's build properties or load its SourceLink tasks from a disposable cache.
 
 The canonical Viewer `render-sequence` workflow covers native Storm PNG/HDR/depth/EXR equality,
 an independent EXR decoder, asymmetric row orientation, selected-HDR refusal, cancellation,

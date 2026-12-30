@@ -35,7 +35,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "6d2023369e507a127ca67ae302224cb4445c2004096fcd884faa00c6dae8fcfe"
+      "sha256": "e96f2163649fab016db9cefd632b9c2b5b179269118d1bd1e26946083d12779e"
     },
     {
       "path": ".github/workflows/native.yml",
