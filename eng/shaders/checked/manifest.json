@@ -515,7 +515,7 @@
     },
     {
       "path": "tests/OpenUsd.Package.Tests/RuntimePackageTests.cs",
-      "sha256": "5b8db3c53321f0b67c1427bf49bdba3e580fd13009013ea13c6e402634832b6b"
+      "sha256": "4ae1470adda731d97a08989eaeb89392f718e040dfdc3b60bbe7b66d68ebf107"
     }
   ],
   "programs": [
