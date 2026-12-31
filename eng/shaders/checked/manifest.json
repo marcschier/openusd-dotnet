@@ -43,7 +43,7 @@
     },
     {
       "path": ".github/workflows/package.yml",
-      "sha256": "f479f4ce9361e36194a5468d9a80e4233256a719d0ee42e3ec7536fe736bf2f4"
+      "sha256": "668c8eeb46036762bcbd95b4c634e6a3821fdb2afaf617bf0157da3001e50d23"
     },
     {
       "path": ".github/workflows/performance.yml",

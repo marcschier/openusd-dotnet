@@ -179,6 +179,10 @@ jobs:
       ready: ${{ steps.native-ready.outputs.ready }}
     env:
       OPENUSD_PACKAGE_EXECUTION_REQUIRED: 'true'
+      # On Windows, SDK 11 MSBuild worker nodes outlive each package test build with
+      # build-task DLLs from the disposable feeds mapped, so the tests cannot delete them.
+      MSBUILDDISABLENODEREUSE: ${{ matrix.rid == 'win-x64' && '1' || '' }}
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: ${{ matrix.rid == 'win-x64' && '1' || '' }}
       DEVELOPER_DIR: ${{ matrix.rid == 'osx-arm64' && '/Applications/Xcode_16.4.app/Contents/Developer' || '' }}
       # workflow_call and workflow_dispatch keep building from source; PR misses do too.
       DEFER_ON_NATIVE_CACHE_MISS: >-
@@ -641,14 +645,25 @@ jobs:
           OPENUSD_PACKAGE_EXECUTION_INSTALL_ROOT: ${{ github.workspace }}/native/install/${{ matrix.rid }}
           OPENUSD_PACKAGE_EXECUTION_SHIM_ROOT: ${{ github.workspace }}/native/install/shim/${{ matrix.rid }}
         run: |
-          New-Item -ItemType Directory -Force -Path $env:OPENUSD_TEST_WORK_ROOT | Out-Null
+          $evidence = $env:OPENUSD_TEST_WORK_ROOT
+          New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+          if ($IsWindows) {
+            # Scratch projects outside the checkout do not inherit repository MSBuild props;
+            # the receipts are copied back into the retained evidence directory below.
+            $env:OPENUSD_TEST_WORK_ROOT = Join-Path $env:RUNNER_TEMP 'exr-package-execution-${{ matrix.rid }}'
+            New-Item -ItemType Directory -Force -Path $env:OPENUSD_TEST_WORK_ROOT | Out-Null
+          }
           $output = @(& ./eng/run-managed-tests.ps1 `
             -Project tests/OpenUsd.Package.Tests/OpenUsd.Package.Tests.csproj `
             -Framework net10.0 -Configuration Release `
             -TestArguments @('--treenode-filter',
               '/*/*/RuntimePackageTests/CorePackagesExecuteBoundedExrFromCleanNativeAotFeed') 2>&1)
           $exitCode = $LASTEXITCODE
-          $output | Tee-Object -FilePath (Join-Path $env:OPENUSD_TEST_WORK_ROOT 'execution.log')
+          $receipts = Join-Path $env:OPENUSD_TEST_WORK_ROOT 'exr-execution-receipts'
+          if ($IsWindows -and (Test-Path -LiteralPath $receipts)) {
+            Copy-Item -LiteralPath $receipts -Destination $evidence -Recurse -Force
+          }
+          $output | Tee-Object -FilePath (Join-Path $evidence 'execution.log')
           if ($exitCode -ne 0) { throw 'Required Core EXR NativeAOT execution failed.' }
           $text = $output -join "`n"
           $passed = [regex]::Matches($text, '(?m)^\s*succeeded:\s*(\d+)\s*$')

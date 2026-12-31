@@ -23,7 +23,7 @@
     "properties": [
       {
         "name": "openusd:input:Directory.Packages.props:sha256",
-        "value": "af71db2aa07ba8d4a07b19f128b74ba8d98c9548e566bf94aba39089a83bd32d"
+        "value": "20eb8411d2f1482353fa129fac1f6efba9360db5875d584455b5ee5d7d499ef5"
       },
       {
         "name": "openusd:input:eng/cesium.lock.json:sha256",
@@ -1480,23 +1480,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
+      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub",
       "name": "Microsoft.SourceLink.GitHub",
       "version": "10.0.405",
       "purl": "pkg:nuget/Microsoft.SourceLink.GitHub@10.0.405",
-      "properties": [
-        {
-          "name": "openusd:source",
-          "value": "Directory.Packages.props"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
-      "name": "Microsoft.SourceLink.GitHub",
-      "version": "11.0.101",
-      "purl": "pkg:nuget/Microsoft.SourceLink.GitHub@11.0.101",
       "properties": [
         {
           "name": "openusd:source",
@@ -1701,23 +1688,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-dependency:System.IO.Hashing@10.0.16",
+      "bom-ref": "nuget-dependency:System.IO.Hashing",
       "name": "System.IO.Hashing",
       "version": "10.0.16",
       "purl": "pkg:nuget/System.IO.Hashing@10.0.16",
-      "properties": [
-        {
-          "name": "openusd:source",
-          "value": "Directory.Packages.props"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-dependency:System.IO.Hashing@11.0.1",
-      "name": "System.IO.Hashing",
-      "version": "11.0.1",
-      "purl": "pkg:nuget/System.IO.Hashing@11.0.1",
       "properties": [
         {
           "name": "openusd:source",
@@ -3169,8 +3143,7 @@
         "nuget-dependency:Microsoft.Direct3D.DXC",
         "nuget-dependency:Microsoft.Extensions.Hosting@10.0.16",
         "nuget-dependency:Microsoft.Extensions.Hosting@11.0.1",
-        "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
-        "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
+        "nuget-dependency:Microsoft.SourceLink.GitHub",
         "nuget-dependency:Microsoft.Testing.Extensions.CodeCoverage",
         "nuget-dependency:ModelContextProtocol@2.4.1",
         "nuget-dependency:ModelContextProtocol@2.5.0",
@@ -3186,8 +3159,7 @@
         "nuget-dependency:Silk.NET.Vulkan",
         "nuget-dependency:Silk.NET.Vulkan.Loader.Native",
         "nuget-dependency:Stride.Dependencies.SwiftShader",
-        "nuget-dependency:System.IO.Hashing@10.0.16",
-        "nuget-dependency:System.IO.Hashing@11.0.1",
+        "nuget-dependency:System.IO.Hashing",
         "nuget-dependency:System.IO.Pipelines@10.0.16",
         "nuget-dependency:System.IO.Pipelines@11.0.1",
         "nuget-dependency:System.Text.Encodings.Web@10.0.16",
@@ -3462,11 +3434,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub@10.0.405",
-      "dependsOn": []
-    },
-    {
-      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub@11.0.101",
+      "ref": "nuget-dependency:Microsoft.SourceLink.GitHub",
       "dependsOn": []
     },
     {
@@ -3530,11 +3498,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-dependency:System.IO.Hashing@10.0.16",
-      "dependsOn": []
-    },
-    {
-      "ref": "nuget-dependency:System.IO.Hashing@11.0.1",
+      "ref": "nuget-dependency:System.IO.Hashing",
       "dependsOn": []
     },
     {

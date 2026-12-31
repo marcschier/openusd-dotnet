@@ -2659,6 +2659,9 @@ roots can push nested MaterialX/shader package paths past 259 characters, causin
 NuGet extraction and misleading missing-file copy errors; do not suppress those missing assets.
 Use a root outside the checkout for clean-feed fixtures so their generated package projects do not
 inherit the repository's build properties or load its SourceLink tasks from a disposable cache.
+With SDK 11 on Windows, also set `MSBUILDDISABLENODEREUSE=1` and
+`DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1` for package tests that publish NativeAOT consumers:
+reused MSBuild nodes keep build-task DLLs from the disposable feed mapped and block its cleanup.
 
 The canonical Viewer `render-sequence` workflow covers native Storm PNG/HDR/depth/EXR equality,
 an independent EXR decoder, asymmetric row orientation, selected-HDR refusal, cancellation,
