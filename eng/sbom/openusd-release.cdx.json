@@ -23,7 +23,7 @@
     "properties": [
       {
         "name": "openusd:input:Directory.Packages.props:sha256",
-        "value": "20eb8411d2f1482353fa129fac1f6efba9360db5875d584455b5ee5d7d499ef5"
+        "value": "88499bc49dad8a19a9fe13884a9195005c458804cd657da81221a8c6bac7f524"
       },
       {
         "name": "openusd:input:eng/cesium.lock.json:sha256",
@@ -1287,8 +1287,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia",
       "name": "Avalonia",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
@@ -1300,8 +1300,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Desktop",
       "name": "Avalonia.Desktop",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia.Desktop@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia.Desktop@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
@@ -1313,8 +1313,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Fonts.Inter",
       "name": "Avalonia.Fonts.Inter",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia.Fonts.Inter@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
@@ -1326,8 +1326,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Headless",
       "name": "Avalonia.Headless",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia.Headless@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia.Headless@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
@@ -1339,8 +1339,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Themes.Fluent",
       "name": "Avalonia.Themes.Fluent",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia.Themes.Fluent@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
@@ -1352,8 +1352,8 @@
       "type": "library",
       "bom-ref": "nuget-dependency:Avalonia.Wayland",
       "name": "Avalonia.Wayland",
-      "version": "12.2.2",
-      "purl": "pkg:nuget/Avalonia.Wayland@12.2.2",
+      "version": "12.1.6",
+      "purl": "pkg:nuget/Avalonia.Wayland@12.1.6",
       "properties": [
         {
           "name": "openusd:source",
