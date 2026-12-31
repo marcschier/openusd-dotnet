@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Physics</AssemblyName>
     <RootNamespace>OpenUsd.Physics</RootNamespace>
     <Description>Optional retained UsdPhysics simulation session contracts for OpenUSD stages.</Description>

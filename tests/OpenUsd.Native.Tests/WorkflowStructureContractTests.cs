@@ -1066,8 +1066,9 @@ public sealed class WorkflowStructureContractTests
     public async Task CheckedReleaseSbomVersionMatchesVersionJson()
     {
         string root = FindRepositoryRoot();
-        string expectedVersion = JsonDocument.Parse(await File.ReadAllTextAsync(
-                Path.Combine(root, "version.json")))
+        using JsonDocument version = JsonDocument.Parse(await File.ReadAllTextAsync(
+            Path.Combine(root, "version.json")));
+        string expectedVersion = version
             .RootElement
             .GetProperty("version")
             .GetString()!;

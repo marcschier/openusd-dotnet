@@ -6,7 +6,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Cesium</AssemblyName>
     <RootNamespace>OpenUsd.Cesium</RootNamespace>
     <Description>Optional Cesium 3D Tiles importer for OpenUSD stages.</Description>

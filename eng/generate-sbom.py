@@ -118,7 +118,7 @@ def package_versions() -> list[dict[str, str]]:
         name = item.attrib["Include"]
         version = item.attrib["Version"]
         packages.append({"name": name, "version": version})
-    return sorted(packages, key=lambda x: x["name"].lower())
+    return sorted(packages, key=lambda x: (x["name"].lower(), x["version"]))
 
 
 def published_package_ids() -> list[str]:
@@ -513,11 +513,20 @@ def generate(cache_root: Path, vcpkg_components: Path) -> dict[str, Any]:
             ),
         )
 
-    for package in package_versions():
+    nuget_packages = package_versions()
+    multi_version_packages = {
+        package["name"]
+        for package in nuget_packages
+        if sum(other["name"] == package["name"] for other in nuget_packages) > 1
+    }
+    for package in nuget_packages:
+        ref = f"nuget-dependency:{package['name']}"
+        if package["name"] in multi_version_packages:
+            ref += f"@{package['version']}"
         add_component(
             components,
             component(
-                f"nuget-dependency:{package['name']}",
+                ref,
                 package["name"],
                 package["version"],
                 "library",

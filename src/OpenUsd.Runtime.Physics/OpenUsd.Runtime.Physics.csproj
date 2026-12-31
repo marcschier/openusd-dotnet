@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net11.0</TargetFrameworks>
     <PackageId>OpenUsd.Runtime.Physics</PackageId>
     <Description>RID-agnostic OpenUSD PhysX simulation native runtime metapackage for win-x64 and linux-x64. CPU domains only; the pinned simulation SDK has no macOS build and its GPU modules are proprietary NVIDIA binaries this project does not redistribute.</Description>
     <PackageTags>openusd;usd;physics;physx;simulation;native;runtime;windows;linux;x64</PackageTags>

@@ -19,6 +19,8 @@ public sealed partial class RuntimePackageTests
     private const string RequiredExecutionEnvironmentVariable =
         "OPENUSD_PACKAGE_EXECUTION_REQUIRED";
 
+    private static readonly string?[] RuntimeCarrierFrameworks = ["net8.0", "net11.0"];
+
     // Read from eng/openusd.lock.json rather than restated here. These moved on
     // every schema merge of the current wave, and because nothing in an
     // ordinary local run executes the package suite, a stale value surfaced
@@ -5635,13 +5637,21 @@ public sealed partial class RuntimePackageTests
         using Stream nuspecStream = nuspecEntry.Open();
         XDocument nuspec = XDocument.Load(nuspecStream);
         XNamespace ns = nuspec.Root!.Name.Namespace;
-        XElement dependency = nuspec
+        XElement[] dependencies = nuspec
             .Descendants(ns + "dependency")
-            .Single(element => element.Attribute("id")?.Value == $"OpenUsd.Runtime.Core.{rid}");
+            .Where(element => element.Attribute("id")?.Value == $"OpenUsd.Runtime.Core.{rid}")
+            .ToArray();
 
-        await Assert.That(dependency.Attribute("version")?.Value).IsEqualTo($"[{coreVersion}]");
-        await Assert.That(dependency.Attribute("include")?.Value).IsEqualTo("All");
-        await Assert.That(dependency.Attribute("exclude")).IsNull();
+        string?[] frameworks = dependencies
+            .Select(element => element.Parent?.Attribute("targetFramework")?.Value)
+            .ToArray();
+        await Assert.That(frameworks).IsEquivalentTo(RuntimeCarrierFrameworks);
+        foreach (XElement dependency in dependencies)
+        {
+            await Assert.That(dependency.Attribute("version")?.Value).IsEqualTo($"[{coreVersion}]");
+            await Assert.That(dependency.Attribute("include")?.Value).IsEqualTo("All");
+            await Assert.That(dependency.Attribute("exclude")).IsNull();
+        }
     }
 
     private static async Task AssertLinuxValidationEvidenceAsync(string packagePath)

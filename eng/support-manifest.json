@@ -1,6 +1,6 @@
 {
   "$schemaVersion": 1,
-  "version": "0.18.0-alpha",
+  "version": "0.19.0-alpha",
   "generatedDocPath": "docs/support-manifest.md",
   "statusTerms": {
     "implemented": "Production source and focused tests exist",
@@ -514,7 +514,7 @@
         },
         {
           "id": "mcp-tool",
-          "description": "OpenUsd.Mcp.Tool net10.0 .NET tool; command openusd-mcp",
+          "description": "OpenUsd.Mcp.Tool targets net10.0 and net11.0; command openusd-mcp",
           "status": "workflow-gated",
           "evidenceWorkflows": ["ci.yml", "release.yml"],
           "evidenceWorkflowJobs": {
@@ -558,6 +558,14 @@
           "evidencePlatforms": ["win-x64", "linux-x64", "osx-arm64"]
         },
         {
+          "id": "managed-libs-net11",
+          "description": "net11.0 packable managed libraries",
+          "status": "workflow-gated",
+          "evidenceWorkflows": ["ci.yml"],
+          "evidenceWorkflowJobs": {"ci.yml": ["build-test"]},
+          "evidencePlatforms": ["win-x64", "linux-x64", "osx-arm64"]
+        },
+        {
           "id": "nativeaot-trim",
           "description": "Trim and single-file analyzer coverage plus net10.0 NativeAOT smoke execution on supported RIDs",
           "status": "workflow-gated",
@@ -571,7 +579,7 @@
         },
         {
           "id": "viewer-desktop-net10",
-          "description": "Viewer desktop application (net10.0 only)",
+          "description": "Viewer desktop application targets net10.0 and net11.0; self-contained bundles use .NET 10",
           "status": "workflow-gated",
           "evidenceWorkflows": ["render.yml", "viewer-distribution.yml"],
           "evidenceWorkflowJobs": {
@@ -2349,7 +2357,7 @@
         },
         {
           "id": "bridge-viewer-package-isolation",
-          "description": "OpenUsd.Viewer carries no gRPC, protobuf, or bridge project reference; OpenUsd.Viewer.Bridge.Grpc is the only assembly referencing both the Viewer and gRPC client, nothing references it back, it packs net8.0, net9.0, and net10.0 in Release with warnings as errors and the trim, NativeAOT, and single-file analyzers enabled, carries both expected dependencies and no NVIDIA component, and keeps the production-library public-interface gate. No NativeAOT consumer publish is claimed because the package references the Avalonia Viewer shell, which the product does not publish NativeAOT.",
+          "description": "OpenUsd.Viewer carries no gRPC, protobuf, or bridge project reference; OpenUsd.Viewer.Bridge.Grpc is the only assembly referencing both the Viewer and gRPC client, nothing references it back, it packs net8.0, net9.0, net10.0, and net11.0 in Release with warnings as errors and the trim, NativeAOT, and single-file analyzers enabled, carries both expected dependencies and no NVIDIA component, and keeps the production-library public-interface gate. No NativeAOT consumer publish is claimed because the package references the Avalonia Viewer shell, which the product does not publish NativeAOT.",
           "status": "implemented",
           "evidenceTests": [
             "tests/OpenUsd.Package.Tests/ViewerBridgePackageTests.cs"

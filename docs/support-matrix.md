@@ -34,7 +34,7 @@ branch.
 | CI/local-feed package build | Implemented |
 | Default managed build includes native OpenUSD | No |
 | Live-authoring boundary | Supported package with a transport-neutral execution seam |
-| MCP server | `OpenUsd.Mcp.Tool` net10.0 tool; source runner and self-contained local RID bundles |
+| MCP server | `OpenUsd.Mcp.Tool` targets `net10.0` and `net11.0`; self-contained RID bundles use .NET 10 |
 
 See [Getting started](getting-started.md) for the supported source workflow and
 [Packaging](packaging.md) for package production and clean-consumer evidence. Compatibility rules are
@@ -77,8 +77,8 @@ integration are new in this release. The five Cesium IDs became public after bei
 | `OpenUsd.Runtime.Cesium.linux-x64` | `net8.0` carrier | Linux Cesium shim |
 | `OpenUsd.Runtime.Cesium.osx-arm64` | `net8.0` carrier | macOS Cesium shim |
 
-The runtime projects use `net8.0` to carry RID assets and transitive build targets. The managed
-libraries they support target all three production frameworks. `OpenUsd.LiveAuthoring` moved from
+The runtime projects use `net8.0` and `net11.0` to carry the same RID assets and transitive build targets.
+The managed libraries target all four production frameworks. `OpenUsd.LiveAuthoring` moved from
 `samples/` to `src/OpenUsd.LiveAuthoring` once its data-model and admission/observability contracts
 were productized (bounded arrays/matrix/vector attribute values, explicit clear/API-schema updates,
 opaque correlation/origin tracking, an admission receipt separate from the applied result, and
@@ -90,19 +90,20 @@ remains a later phase and is out of scope for this package.
 
 ## Target frameworks
 
-| Surface | `net8.0` | `net9.0` | `net10.0` | Validation |
-| --- | :---: | :---: | :---: | --- |
-| Packable managed libraries | ✅ | ✅ | ✅ | Multi-TFM build and tests |
-| Public API analyzer baseline | ✅ | ✅ | ✅ | Production managed libraries |
-| AOT, trim, single-file analyzers | ✅ | ✅ | ✅ | Enabled for production libraries |
-| `OpenUsd.LiveAuthoring` | ✅ | ✅ | ✅ | Package-consumer live-authoring adapter |
-| Viewer library | ✅ | ✅ | ✅ | Embeddable `OpenUsd.Viewer` package |
-| Viewer desktop application | — | — | ✅ | `OpenUsd.Viewer.App` entry point |
-| MCP .NET tool | — | — | ✅ | `OpenUsd.Mcp.Tool`; command `openusd-mcp` |
-| Executable samples and probes | — | — | ✅ | Development and evidence projects |
-| Runtime asset package projects | Carrier | — | — | Assets are RID-specific |
+| Surface | `net8.0` | `net9.0` | `net10.0` | `net11.0` | Validation |
+| --- | :---: | :---: | :---: | :---: | --- |
+| Packable managed libraries | ✅ | ✅ | ✅ | ✅ | Multi-TFM build and tests |
+| Public API analyzer baseline | ✅ | ✅ | ✅ | ✅ | Production managed libraries |
+| AOT, trim, single-file analyzers | ✅ | ✅ | ✅ | ✅ | Enabled for production libraries |
+| `OpenUsd.LiveAuthoring` | ✅ | ✅ | ✅ | ✅ | Package-consumer live-authoring adapter |
+| Viewer library | ✅ | ✅ | ✅ | ✅ | Embeddable `OpenUsd.Viewer` package |
+| Viewer desktop application | — | — | ✅ | ✅ | `OpenUsd.Viewer.App` entry point |
+| MCP .NET tool | — | — | ✅ | ✅ | `OpenUsd.Mcp.Tool`; command `openusd-mcp` |
+| Executable samples and probes | — | — | ✅ | ✅ | Development and evidence projects |
+| Runtime asset package projects | Carrier | — | — | Carrier | Assets are RID-specific |
 
-Repository development uses SDK `10.0.404`, even when compiling `net8.0` and `net9.0` targets.
+Repository development uses SDK `11.0.101` for all targets. Viewer and MCP self-contained bundles
+still ship on .NET 10. The optional .NET 11 x64 target requires an x86-64-v2 CPU.
 
 ## Runtime identifiers
 

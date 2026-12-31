@@ -38,8 +38,8 @@ public sealed class McpApplicationPackagingTests
         await Assert.That(nonProductionPackaging.Parent?.Attribute("Condition")?.Value ?? "")
             .Contains("_IsProductionLibrary");
         await Assert.That(project.Descendants("OutputType").Single().Value).IsEqualTo("Exe");
-        await Assert.That(project.Descendants("TargetFramework").Single().Value)
-            .IsEqualTo("net10.0");
+        await Assert.That(project.Descendants("TargetFrameworks").Single().Value)
+            .IsEqualTo("net10.0;net11.0");
         await Assert.That(project.Descendants("IsPackable").Single().Value)
             .IsEqualTo("true");
         await Assert.That(project.Descendants("PackAsTool").Single().Value)

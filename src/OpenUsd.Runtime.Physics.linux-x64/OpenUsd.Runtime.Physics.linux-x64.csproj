@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net11.0</TargetFrameworks>
     <PackageId>OpenUsd.Runtime.Physics.linux-x64</PackageId>
     <Description>OpenUSD retained PhysX simulation native runtime shim for Linux x64.</Description>
     <PackageTags>openusd;usd;physics;physx;simulation;native;runtime;linux;x64</PackageTags>

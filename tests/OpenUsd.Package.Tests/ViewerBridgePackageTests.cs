@@ -17,7 +17,7 @@ public sealed class ViewerBridgePackageTests
 {
     private const string IntegrationPackageId = "OpenUsd.Viewer.Bridge.Grpc";
 
-    private static readonly string[] SupportedFrameworks = ["net8.0", "net9.0", "net10.0"];
+    private static readonly string[] SupportedFrameworks = ["net8.0", "net9.0", "net10.0", "net11.0"];
 
     [Test]
     public async Task TheViewerPackageDeclaresItsSharedPhysicsRecorderOnEveryFramework()
@@ -36,7 +36,7 @@ public sealed class ViewerBridgePackageTests
             }
             XDocument nuspec = XDocument.Parse(await ReadNuspecAsync(path));
             XElement[] groups = nuspec.Descendants().Where(element => element.Name.LocalName == "group").ToArray();
-            await Assert.That(groups.Length).IsEqualTo(3);
+            await Assert.That(groups.Length).IsEqualTo(SupportedFrameworks.Length);
             foreach (XElement group in groups)
             {
                 await Assert.That(group.Elements().Select(element => element.Attribute("id")?.Value))
@@ -139,7 +139,7 @@ public sealed class ViewerBridgePackageTests
         await Assert.That(project).DoesNotContain("IsApplicationProject");
         await Assert.That(project).DoesNotContain("EnableAotAnalyzer>false");
         await Assert.That(project).DoesNotContain("EnableTrimAnalyzer>false");
-        await Assert.That(project).Contains("<TargetFrameworks>net8.0;net9.0;net10.0<");
+        await Assert.That(project).Contains($"<TargetFrameworks>{string.Join(';', SupportedFrameworks)}<");
 
         foreach (string baseline in new[] { "PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt" })
         {
@@ -175,7 +175,7 @@ public sealed class ViewerBridgePackageTests
     public async Task TheIntegrationPackagePacksForEveryFrameworkWithoutAnNvidiaComponent()
     {
         // Packing in Release is also the executed multi-framework and analysis evidence: the
-        // pack builds net8.0, net9.0, and net10.0 with TreatWarningsAsErrors and the trim,
+        // pack builds all supported frameworks with TreatWarningsAsErrors and the trim,
         // NativeAOT, and single-file analyzers that Directory.Build.props turns on for every
         // production library, so a warning in any of them fails this test. There is no
         // PublishAot consumer here, unlike the transport-only bridge packages: this package

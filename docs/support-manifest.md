@@ -2,7 +2,7 @@
 
 # OpenUSD support manifest
 
-Executable support summary for `0.18.0-alpha`. Generated from `eng/support-manifest.json`; do not edit by hand. The
+Executable support summary for `0.19.0-alpha`. Generated from `eng/support-manifest.json`; do not edit by hand. The
 source manifest contains descriptions, evidence paths, platform claims, native ABI cross-references, and exclusion
 reasons. See [`docs/support-matrix.md`](support-matrix.md) for the full human-authored support matrix with narrative
 detail.
@@ -328,7 +328,7 @@ official RPC/stdio discovery are covered on Windows.
 
 ### `mcp-tool`
 
-OpenUsd.Mcp.Tool net10.0 .NET tool; command openusd-mcp
+OpenUsd.Mcp.Tool targets net10.0 and net11.0; command openusd-mcp
 
 ## Target frameworks
 
@@ -339,6 +339,7 @@ Managed target frameworks and native deployment modes covered by repository work
 | `managed-libs-net8` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
 | `managed-libs-net9` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
 | `managed-libs-net10` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
+| `managed-libs-net11` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
 | `nativeaot-trim` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
 | `viewer-desktop-net10` | Workflow-gated | `win-x64`, `linux-x64`, `osx-arm64` |
 
@@ -354,13 +355,17 @@ net9.0 packable managed libraries
 
 net10.0 packable managed libraries
 
+### `managed-libs-net11`
+
+net11.0 packable managed libraries
+
 ### `nativeaot-trim`
 
 Trim and single-file analyzer coverage plus net10.0 NativeAOT smoke execution on supported RIDs
 
 ### `viewer-desktop-net10`
 
-Viewer desktop application (net10.0 only)
+Viewer desktop application targets net10.0 and net11.0; self-contained bundles use .NET 10
 
 ## Data and authoring
 
@@ -1886,10 +1891,11 @@ escaping or exposing caller-controlled exception text.
 ### `bridge-viewer-package-isolation`
 
 OpenUsd.Viewer carries no gRPC, protobuf, or bridge project reference; OpenUsd.Viewer.Bridge.Grpc is the only assembly
-referencing both the Viewer and gRPC client, nothing references it back, it packs net8.0, net9.0, and net10.0 in Release
-with warnings as errors and the trim, NativeAOT, and single-file analyzers enabled, carries both expected dependencies
-and no NVIDIA component, and keeps the production-library public-interface gate. No NativeAOT consumer publish is
-claimed because the package references the Avalonia Viewer shell, which the product does not publish NativeAOT.
+referencing both the Viewer and gRPC client, nothing references it back, it packs net8.0, net9.0, net10.0, and net11.0
+in Release with warnings as errors and the trim, NativeAOT, and single-file analyzers enabled, carries both expected
+dependencies and no NVIDIA component, and keeps the production-library public-interface gate. No NativeAOT consumer
+publish is claimed because the package references the Avalonia Viewer shell, which the product does not publish
+NativeAOT.
 
 ### `bridge-kit-session-execution`
 

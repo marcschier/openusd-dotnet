@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>OpenUsd.Rendering.Silk.D3D12</AssemblyName>
     <RootNamespace>OpenUsd.Rendering.Silk.D3D12</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

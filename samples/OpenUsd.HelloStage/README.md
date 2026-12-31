@@ -11,7 +11,7 @@ managed facade and does not call the C ABI directly.
 
 ## Prerequisites and matching native runtime
 
-- .NET SDK 10.0.404.
+- .NET SDK 11.0.101.
 - A writable output location.
 - A platform NativeAOT toolchain only when publishing.
 - The Core native runtime matching the process. Prefer `OpenUsd.Runtime.Core`; explicit packages are
@@ -35,14 +35,14 @@ $nativePaths = @(
 )
 $env:PATH = ($nativePaths + $env:PATH) -join [IO.Path]::PathSeparator
 $env:PXR_PLUGINPATH_NAME = "$PWD\native\install\win-x64\lib\usd"
-dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -- `
+dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0 -- `
     artifacts\samples\hello-stage.usda
 ```
 
 With no argument, the deterministic default is `hello-stage.usda` in the process working directory:
 
 ```powershell
-dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release
+dotnet run --project samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0
 ```
 
 The sample creates a missing parent directory and replaces an existing file at the selected path.
@@ -60,7 +60,7 @@ To consume matching repository-built packages instead, use one property for the 
 
 ```xml
 <PropertyGroup>
-  <OpenUsdPackageVersion>0.18.0-alpha</OpenUsdPackageVersion>
+  <OpenUsdPackageVersion>0.19.0-alpha</OpenUsdPackageVersion>
 </PropertyGroup>
 <ItemGroup>
   <PackageReference Include="OpenUsd" Version="$(OpenUsdPackageVersion)" />
@@ -69,7 +69,7 @@ To consume matching repository-built packages instead, use one property for the 
 </ItemGroup>
 ```
 
-Use a local feed for candidate `0.18.0-alpha` packages until that version is published. Configure
+Use a local feed for candidate `0.19.0-alpha` packages until that version is published. Configure
 source mapping as described by [Pack](../../docs/packaging.md#pack) and the
 [package-only execution gate](../../docs/packaging.md#package-only-execution-gate). The published
 `0.16.6-alpha` baseline is available on nuget.org without extra feed configuration. Use the Core
@@ -110,7 +110,7 @@ There is no prim loop and no direct native interop in the authoring path.
 Publish the unchanged sample. On Windows, run this from an x64 Visual Studio developer shell:
 
 ```powershell
-dotnet publish samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -r win-x64 `
+dotnet publish samples/OpenUsd.HelloStage/OpenUsd.HelloStage.csproj -c Release -f net10.0 -r win-x64 `
     -p:PublishAot=true -o artifacts\samples\hello-stage-aot
 & .\artifacts\samples\hello-stage-aot\OpenUsd.HelloStage.exe `
     .\artifacts\samples\hello-stage-aot.usda
