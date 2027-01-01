@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/native.yml",
-      "sha256": "69a1af813fc1885914c7ed8fc34bd33c32010e489fbdf685cbc3ece132108c48"
+      "sha256": "9142855f150b419f83f8ce00785270707448bfb0ee14e86d39ed3a4ce439c71e"
     },
     {
       "path": ".github/workflows/package.yml",
@@ -147,7 +147,7 @@
     },
     {
       "path": "eng/run-managed-tests.ps1",
-      "sha256": "d5fd11423046cedb5eba70259569ff55903ae71cdb3cd1380d6a31681adb8dce"
+      "sha256": "8db2325b422ef79b5d947fbe5f36e3280bd522f40e45b64ac4d134ad18a8032d"
     },
     {
       "path": "eng/run-platform-conformance.ps1",

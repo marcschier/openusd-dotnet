@@ -20,13 +20,13 @@ paths.
 > physics IDs were introduced in `0.12.0-alpha`.
 > Package identities and public APIs may still change before 1.0.
 
-The source targets `0.19.0-alpha`. Until that version is published, build matching packages and
+The source targets `0.19.1-alpha`. Until that version is published, build matching packages and
 configure a local feed using
 [Pack](docs/packaging.md#pack).
 
 ```shell
-dotnet add package OpenUsd --version 0.19.0-alpha
-dotnet add package OpenUsd.Runtime.Core --version 0.19.0-alpha
+dotnet add package OpenUsd --version 0.19.1-alpha
+dotnet add package OpenUsd.Runtime.Core --version 0.19.1-alpha
 ```
 
 `OpenUsd.Runtime.Core` is the RID-agnostic metapackage for `win-x64`, `linux-x64`, and

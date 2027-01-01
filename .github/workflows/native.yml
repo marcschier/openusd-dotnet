@@ -985,5 +985,6 @@ jobs:
             native/build/shim/${{ matrix.rid }}-physx/Testing/
             artifacts/native-probe/${{ matrix.rid }}
             artifacts/silk-probe/${{ matrix.rid }}
+            artifacts/managed-test-hangs/
           if-no-files-found: warn
           retention-days: 14

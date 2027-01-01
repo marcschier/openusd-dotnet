@@ -304,6 +304,15 @@ framework with `dotnet <test.dll> --minimum-expected-tests 1`. Missing binaries,
 non-test projects, unsupported frameworks, zero executed tests, and non-zero test
 application exits fail the run.
 
+Each test-application invocation also writes a TRX report to its results directory and is
+bounded by `-HangTimeoutMinutes` (default 90, about twice the slowest qualified invocation).
+When the bound expires, the runner asks the test host to write a heap dump through the .NET
+diagnostics channel (falling back to the runtime's `createdump`), kills the test-host process
+tree, and fails with a `Managed test host hang` error. The dump, a `hang.log` and any reports
+from that run are kept under `artifacts/managed-test-hangs/<assembly>-<framework>-<timestamp>/`;
+the Windows native job uploads that directory with its native diagnostics. Open the dump with
+`dotnet-dump analyze` (for example `clrstack -all`) to find the blocked test.
+
 On Windows and Linux, the rendering conformance project defaults to its packaged
 SwiftShader loader and ICD so repeated device-lifecycle tests use the deterministic
 software backend they name and gate. The runner activates and restores the complete

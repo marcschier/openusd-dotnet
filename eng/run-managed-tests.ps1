@@ -18,7 +18,13 @@ param(
     [switch]$UseWindowsAppHost,
 
     [Alias('TestArgs')]
-    [string[]]$TestArguments = @()
+    [string[]]$TestArguments = @(),
+
+    # Per test-host invocation. The slowest qualified invocation (Vulkan
+    # conformance in the render gate) takes about 45 minutes; a host that is
+    # still running after twice that is treated as hung, dumped, and killed.
+    [ValidateRange(1, 1440)]
+    [int]$HangTimeoutMinutes = 90
 )
 
 $ErrorActionPreference = 'Stop'
@@ -194,6 +200,213 @@ function Prepare-PackagedSwiftShaderIcd
         -Activate
 }
 
+function Get-CreateDumpPath
+{
+    param([Parameter(Mandatory = $true)][string]$TargetFramework)
+
+    if ($TargetFramework -notmatch '^net(?<major>\d+)\.\d+$')
+    {
+        return $null
+    }
+    $major = $Matches['major']
+    $hostFile = [IO.FileInfo]::new($script:DotnetHost)
+    $resolved = $hostFile.ResolveLinkTarget($true)
+    $dotnetRoot = if ($null -ne $resolved) { $resolved.DirectoryName } else { $hostFile.DirectoryName }
+    $shared = Join-Path (Join-Path $dotnetRoot 'shared') 'Microsoft.NETCore.App'
+    if (-not (Test-Path -LiteralPath $shared -PathType Container))
+    {
+        return $null
+    }
+    $name = if ($IsWindows) { 'createdump.exe' } else { 'createdump' }
+    $candidate = Get-ChildItem -LiteralPath $shared -Directory |
+        Where-Object { $_.Name -match "^$major\.\d+\.\d+$" } |
+        Sort-Object { [version]$_.Name } -Descending |
+        ForEach-Object { Join-Path $_.FullName $name } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
+    return $candidate
+}
+
+# Runs in a thread job beside the blocking test-host invocation, so it must not
+# reference script functions or variables. It sleeps for the hang budget; if it
+# is not stopped first, it asks the hung test host to write its own dump through
+# the runtime diagnostics IPC channel (which works under Linux ptrace
+# restrictions, because the runtime launches createdump as its own child), falls
+# back to an external createdump, and then kills the test-host process tree so
+# the invocation fails instead of consuming the whole job timeout.
+$script:HangWatchdog = {
+    param(
+        [int]$ParentId,
+        [string]$HostPath,
+        [datetime]$StartedUtc,
+        [int]$TimeoutSeconds,
+        [string]$DiagnosticsDirectory,
+        [string]$CreateDumpPath)
+
+    $ErrorActionPreference = 'Stop'
+    Start-Sleep -Seconds $TimeoutSeconds
+
+    function Read-Exactly
+    {
+        param([IO.Stream]$Stream, [byte[]]$Buffer, [int]$TimeoutMilliseconds)
+
+        $offset = 0
+        while ($offset -lt $Buffer.Length)
+        {
+            $read = $Stream.ReadAsync($Buffer, $offset, $Buffer.Length - $offset)
+            if (-not $read.Wait($TimeoutMilliseconds))
+            {
+                throw 'The runtime did not answer the dump request in time.'
+            }
+            if ($read.Result -eq 0)
+            {
+                throw 'The runtime closed the diagnostics channel before answering.'
+            }
+            $offset += $read.Result
+        }
+    }
+
+    function Request-RuntimeDump
+    {
+        param([int]$ProcessId, [string]$Path)
+
+        # Diagnostics IPC: Dump command set (0x01), GenerateCoreDump (0x01),
+        # payload = UTF-16 dump path, dump type 2 (with heap), diagnostics 0.
+        $nameChars = $Path + [char]0
+        $payload = [IO.MemoryStream]::new()
+        $payloadWriter = [IO.BinaryWriter]::new($payload)
+        $payloadWriter.Write([uint32]$nameChars.Length)
+        $payloadWriter.Write([Text.Encoding]::Unicode.GetBytes($nameChars))
+        $payloadWriter.Write([uint32]2)
+        $payloadWriter.Write([uint32]0)
+        $payloadWriter.Flush()
+        $body = $payload.ToArray()
+        $message = [IO.MemoryStream]::new()
+        $messageWriter = [IO.BinaryWriter]::new($message)
+        $messageWriter.Write([Text.Encoding]::ASCII.GetBytes("DOTNET_IPC_V1`0"))
+        $messageWriter.Write([uint16](20 + $body.Length))
+        $messageWriter.Write([byte]1)
+        $messageWriter.Write([byte]1)
+        $messageWriter.Write([uint16]0)
+        $messageWriter.Write($body)
+        $messageWriter.Flush()
+        $request = $message.ToArray()
+
+        if ($IsWindows)
+        {
+            $stream = [IO.Pipes.NamedPipeClientStream]::new(
+                '.',
+                "dotnet-diagnostic-$ProcessId",
+                [IO.Pipes.PipeDirection]::InOut,
+                [IO.Pipes.PipeOptions]::Asynchronous)
+            $stream.Connect(30000)
+        }
+        else
+        {
+            $endpoint = Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) `
+                -Filter "dotnet-diagnostic-$ProcessId-*-socket" -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTimeUtc -Descending |
+                Select-Object -First 1
+            if ($null -eq $endpoint)
+            {
+                throw "No diagnostics socket was found for process $ProcessId."
+            }
+            $socket = [Net.Sockets.Socket]::new(
+                [Net.Sockets.AddressFamily]::Unix,
+                [Net.Sockets.SocketType]::Stream,
+                [Net.Sockets.ProtocolType]::Unspecified)
+            $socket.Connect([Net.Sockets.UnixDomainSocketEndPoint]::new($endpoint.FullName))
+            $stream = [Net.Sockets.NetworkStream]::new($socket, $true)
+        }
+        try
+        {
+            $stream.Write($request, 0, $request.Length)
+            $stream.Flush()
+            $response = [byte[]]::new(24)
+            Read-Exactly -Stream $stream -Buffer $response -TimeoutMilliseconds 600000
+            $result = [BitConverter]::ToUInt32($response, 20)
+            if ($response[16] -ne 0xFF -or $response[17] -ne 0 -or $result -ne 0)
+            {
+                throw ('The runtime refused the dump request: 0x{0:X8}.' -f $result)
+            }
+        }
+        finally
+        {
+            $stream.Dispose()
+        }
+    }
+
+    $hostName = [IO.Path]::GetFileNameWithoutExtension($HostPath)
+    $candidates = @(Get-Process -Name $hostName -ErrorAction SilentlyContinue |
+        Where-Object { $_.StartTime.ToUniversalTime() -ge $StartedUtc.AddSeconds(-5) })
+    $targets = @($candidates | Where-Object { $null -ne $_.Parent -and $_.Parent.Id -eq $ParentId })
+    if ($targets.Count -eq 0)
+    {
+        $targets = @($candidates | Where-Object { $_.Path -eq $HostPath })
+    }
+
+    New-Item -ItemType Directory -Force -Path $DiagnosticsDirectory | Out-Null
+    $log = Join-Path $DiagnosticsDirectory 'hang.log'
+    Add-Content -LiteralPath $log -Value (
+        "Hang timeout of $TimeoutSeconds s expired at $([DateTime]::UtcNow.ToString('o')) " +
+        "for '$HostPath' started at $($StartedUtc.ToString('o')); " +
+        "test-host process(es): $(if ($targets.Count -gt 0) { $targets.Id -join ', ' } else { 'none found' }).")
+    foreach ($target in $targets)
+    {
+        $dump = Join-Path $DiagnosticsDirectory "$hostName-$($target.Id).dmp"
+        try
+        {
+            Request-RuntimeDump -ProcessId $target.Id -Path $dump
+            Add-Content -LiteralPath $log -Value "Runtime wrote dump: $dump"
+        }
+        catch
+        {
+            Add-Content -LiteralPath $log -Value "Runtime dump request failed: $($_.Exception.Message)"
+            if (-not [string]::IsNullOrWhiteSpace($CreateDumpPath))
+            {
+                $output = & $CreateDumpPath --withheap --name $dump ([string]$target.Id) 2>&1
+                Add-Content -LiteralPath $log -Value (
+                    "createdump exited with $LASTEXITCODE`: $($output -join [Environment]::NewLine)")
+            }
+            else
+            {
+                Add-Content -LiteralPath $log -Value 'No createdump fallback was found.'
+            }
+        }
+        try
+        {
+            $target.Kill($true)
+            Add-Content -LiteralPath $log -Value "Killed test-host process tree $($target.Id)."
+        }
+        catch
+        {
+            Add-Content -LiteralPath $log -Value "Could not kill process $($target.Id): $($_.Exception.Message)"
+        }
+    }
+    [pscustomobject]@{ Fired = $true; Targets = @($targets.Id) }
+}
+
+function Get-ResultsDirectory
+{
+    param(
+        [Parameter(Mandatory = $true)][string]$TestDll,
+        [string[]]$Arguments = @()
+    )
+
+    for ($index = 0; $index -lt $Arguments.Count; $index++)
+    {
+        if ($Arguments[$index] -eq '--results-directory' -and $index + 1 -lt $Arguments.Count)
+        {
+            return $Arguments[$index + 1]
+        }
+        if ($Arguments[$index] -like '--results-directory=*')
+        {
+            return $Arguments[$index].Substring('--results-directory='.Length)
+        }
+    }
+    return Join-Path (Split-Path -Parent $TestDll) 'TestResults'
+}
+
 if ($TestArguments -contains '--minimum-expected-tests' -or
     $TestArguments -match '^--minimum-expected-tests=')
 {
@@ -363,6 +576,7 @@ foreach ($run in $runs)
     }
 
     Write-Host "[managed-tests] Running $label"
+    $runStamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
     $arguments = @(
         $run.Dll,
         '--minimum-expected-tests',
@@ -371,7 +585,19 @@ foreach ($run in $runs)
         '--progress',
         'off'
     )
+    if ($TestArguments -notcontains '--report-trx')
+    {
+        $arguments += @(
+            '--report-trx',
+            '--report-trx-filename',
+            "$($run.AssemblyName)-$($run.Framework)-$runStamp.trx")
+    }
     $arguments += $TestArguments
+    $diagnosticsDirectory = Join-Path (Join-Path (Join-Path $repoRoot 'artifacts') 'managed-test-hangs') `
+        "$($run.AssemblyName)-$($run.Framework)-$runStamp"
+    $resultsDirectory = Get-ResultsDirectory -TestDll $run.Dll -Arguments $TestArguments
+    $watchdog = $null
+    $hang = $null
     $testHost = $script:DotnetHost
     if ($UseWindowsAppHost)
     {
@@ -423,11 +649,27 @@ foreach ($run in $runs)
             Write-Host "[managed-tests] Using packaged SwiftShader ICD: $swiftShaderIcd"
         }
 
+        $startedUtc = [DateTime]::UtcNow
+        $watchdog = Start-ThreadJob -ScriptBlock $script:HangWatchdog -ArgumentList @(
+            $PID,
+            [IO.Path]::GetFullPath($testHost),
+            $startedUtc,
+            ($HangTimeoutMinutes * 60),
+            $diagnosticsDirectory,
+            (Get-CreateDumpPath -TargetFramework $run.Framework))
         & $testHost @arguments
         $exitCode = $LASTEXITCODE
     }
     finally
     {
+        if ($null -ne $watchdog)
+        {
+            Stop-Job -Job $watchdog
+            $hang = Receive-Job -Job $watchdog -ErrorAction SilentlyContinue |
+                Where-Object { $_.Fired } |
+                Select-Object -First 1
+            Remove-Job -Job $watchdog -Force
+        }
         [Environment]::SetEnvironmentVariable('DOTNET_ROOT_X64', $oldDotnetRootX64, 'Process')
         [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $oldDotnetRoot, 'Process')
         try
@@ -451,6 +693,21 @@ foreach ($run in $runs)
                 }
             }
         }
+    }
+
+    if ($null -ne $hang)
+    {
+        if (Test-Path -LiteralPath $resultsDirectory -PathType Container)
+        {
+            Get-ChildItem -LiteralPath $resultsDirectory -File |
+                Where-Object { $_.LastWriteTimeUtc -ge $startedUtc } |
+                Copy-Item -Destination $diagnosticsDirectory -ErrorAction SilentlyContinue
+        }
+        $message = "$label exceeded the $HangTimeoutMinutes-minute hang timeout; " +
+            "the test host was dumped and killed. Diagnostics: $diagnosticsDirectory"
+        Write-Host "::error title=Managed test host hang::$message"
+        $failures.Add($message)
+        continue
     }
 
     if ($exitCode -eq 0)
